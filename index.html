@@ -71,6 +71,7 @@ nav button.on{color:var(--acc)}nav svg{display:block;margin:0 auto 2px;width:26p
 .viewer .vpage{position:absolute;left:0;top:0;width:612px;min-height:792px;background:#fff;box-shadow:0 4px 24px #0008;transform-origin:0 0}
 .viewer .vpage .doc{margin:0;border-radius:0;box-shadow:none;padding:40px 44px;font-size:12px}
 .viewer .vhint{position:absolute;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#000a;color:#fff;font-size:12px;padding:6px 12px;border-radius:20px;white-space:nowrap;pointer-events:none}
+.lidaroff{opacity:.55;cursor:not-allowed;pointer-events:none;color:var(--sub)!important;display:flex!important;flex-direction:column;gap:2px;text-align:left}.lidaroff small{font-size:13px;font-weight:400}
 .hdrow,.hdprod{display:flex;align-items:center;gap:12px;text-align:left;color:var(--ink)!important}.hdsearch{width:100%;min-height:40px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;font:inherit;font-size:16px;background:var(--bg);color:var(--ink)}.hdrow .l,.hdprod .l{flex:1;display:flex;flex-direction:column;gap:1px}.hdrow small,.hdprod small{color:var(--sub);font-size:13px;font-weight:400}
 .hdthumb{flex:none;width:56px;height:56px;border-radius:8px;overflow:hidden;border:1px solid var(--line);display:flex;align-items:center;justify-content:center}.hdthumb svg{width:56px;height:56px}.hdempty{font-size:26px;color:var(--sub)}
 .hdsize{font-size:19px;font-weight:800;letter-spacing:-.2px}
@@ -161,6 +162,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 <div class="toast" id="toast"></div>
 <div id="banner" role="button" tabindex="0"></div>
 <script>
+window.TS_WEB=true;
 const FQKEY=(()=>{try{const a=localStorage.getItem("tsCurrent");return a?"fq:"+a:"fq:guest"}catch(e){return"fq:guest"}})();
 {
 const REF="Refinish (sand & varnish)",FT=["Laminate","Vinyl plank","Engineered hardwood","Solid hardwood","Tile","Large format tile","Carpet",REF],NONE="None (trim only)",ROOMFT=[...FT,NONE];
@@ -544,7 +546,7 @@ function jobView(){
     <div class="sec"><div class="list">${tiles(q.m)}</div></div>
     <div class="sec"><div class="list"><button class="pressbtn" data-act="openPlan"><span style="font-size:28px">📐</span><span class="l" style="text-align:left;flex:1"><b>Floor plan</b><small>See every room from above · tap a name to rename it</small></span><span style="font-size:22px;color:var(--sub)">›</span></button></div></div>
     <div class="sec"><h3>Areas · press and hold to delete</h3><div class="list">${j.rooms.length?j.rooms.map((r,i)=>`<div class="row tap" data-room="${i}"><div class="l"><b>${esc(r.name)}</b><small>${r.len&&r.wid?`${n0(r.len,2)} × ${n0(r.wid,2)} ft · `:""}${lab(r.floor)} · ${n0(r.sqft)} sq ft · ${n0(bb(r),1)} LF base</small>${r.frames||r.steps?`<small>${r.frames} door frames${r.steps?` · ${r.steps} steps + top nosing ${r.top?1:0}`:""}</small>`:""}</div></div>`).join(""):`<div class="empty">Add a room or stairs.</div>`}</div></div>
-    <div class="sec"><div class="list"><button class="btnrow" data-act="sampleScan">Scan rooms (LiDAR) — sample scan in this preview</button><button class="btnrow" data-act="addRoom">+ Add room by hand (length × width)</button><button class="btnrow" data-act="addStairs">+ Add stairs</button></div></div>`}
+    <div class="sec"><div class="list">${window.TS_WEB?`<div class="btnrow lidaroff" role="button" aria-disabled="true"><span>📷 Scan rooms (LiDAR) 🔒</span><small>Needs an iPhone Pro or iPad Pro with LiDAR. Scan in the TradeScan app on one of those, or add rooms by hand below.</small></div>`:`<button class="btnrow" data-act="sampleScan">Scan rooms (LiDAR) — sample scan in this preview</button>`}<button class="btnrow" data-act="addRoom">+ Add room by hand (length × width)</button><button class="btnrow" data-act="addStairs">+ Add stairs</button></div></div>`}
   if(step===2){body=`<div class="sec"><div class="list"><button class="btnrow" data-act="openPrices">$ Prices for this job${j.rates?" (changed)":""} ›</button></div><p class="note">Change any price for this customer only. Your Rates tab stays the same.</p></div>
     <div class="sec"><div class="list">${sw("supply",j.supply,"I supply the materials")}</div><p class="note">On: material is added to the price. Off: labour only, and the materials list is a shopping list.</p></div>
     ${hdSection(j)}
