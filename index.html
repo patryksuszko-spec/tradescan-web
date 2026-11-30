@@ -1,0 +1,1282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>TradeScan</title>
+<meta name="description" content="TradeScan: scan, quote and invoice trade jobs on iPhone, iPad and any computer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a shipped contractor tool — plain words, big targets, nothing decorative
+   IDEA: the iPhone app itself, step by step, like a job folder on site
+   PICTURE: the live measurement tiles and price list are the picture
+   COLOUR and TYPE: system greys, one safety-orange accent; system font like iOS
+   LAYOUT: phone column, sticky step bar, big orange Next button, bottom tab bar */
+:root{color-scheme:light dark;--bg:light-dark(#f2f2f7,#000);--card:light-dark(#fff,#1c1c1e);--ink:light-dark(#111,#f2f2f7);--sub:light-dark(#6b6b72,#9a9aa1);--line:light-dark(#e3e3e8,#2c2c2e);--acc:#f0801a;--accs:light-dark(#fff2e5,#3a2410);--ok:#2e9d4f;--bad:#d64535}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",system-ui,sans-serif;overflow-x:clip}
+#app{max-width:560px;margin:0 auto;min-height:100vh;padding:env(safe-area-inset-top) 0 calc(84px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:8px;padding:14px 16px 8px}
+header h1{font-size:30px;line-height:1.1;margin:0;flex:1}
+.back{background:none;border:0;color:var(--acc);font-size:17px;padding:8px 4px;min-height:44px}
+.seg{display:flex;background:light-dark(#e4e4ea,#2c2c2e);border-radius:10px;padding:2px;margin:0 16px 10px}
+.seg button{flex:1;border:0;background:none;color:var(--ink);font-size:14px;padding:8px 2px;border-radius:8px;min-height:36px}
+.seg button.on{background:var(--card);font-weight:600;box-shadow:0 1px 3px #0002}
+.sec{margin:16px 16px 0}.sec>h3{font-size:13px;color:var(--sub);font-weight:500;margin:0 0 6px 12px}
+.list{background:var(--card);border-radius:12px;overflow:hidden}
+.row{display:flex;align-items:center;gap:10px;padding:11px 14px;border-top:1px solid var(--line);min-height:48px}
+.row:first-child{border-top:0}[data-open],[data-room]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .18s ease,background-color .18s ease,box-shadow .18s ease;position:relative}
+[data-open].press,[data-room].press{transform:translateY(3px) scale(.975);background:light-dark(#ececf1,#26262a);box-shadow:inset 0 2px 6px #0002}
+[data-open].press::before,[data-room].press::before{content:"";position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--acc);border-radius:2px;animation:holdbar .7s linear forwards}
+[data-open].held,[data-room].held{transform:translateY(5px) scale(.95);background:var(--accs)}
+@keyframes holdbar{to{width:100%}}.row .l{flex:1}.row small{display:block;color:var(--sub);font-size:13px}
+.row input[type=text],.row input[type=email],.row input[type=tel],.row textarea{flex:1;border:0;background:none;color:var(--ink);font:inherit;font-size:16px;padding:4px 0;outline:none}
+.row input.num{width:88px;text-align:right;border:1.5px solid light-dark(#c7c7cc,#55555a);background:light-dark(#fff,#1c1c1e);border-radius:8px;padding:7px 8px;font-size:16px;color:var(--ink)}
+.row input.num:focus{border-color:var(--acc);outline:none}
+.u{color:var(--sub);font-size:13px;min-width:44px}
+.tap{cursor:pointer}.tap::after{content:"›";color:var(--sub);font-size:22px}
+.btnrow{color:var(--acc);font-weight:600;background:none;border:0;width:100%;text-align:left;font-size:16px;padding:13px 14px;min-height:48px;border-top:1px solid var(--line)}
+.btnrow:first-child{border-top:0}.btnrow:disabled{color:var(--sub)}
+.big{display:block;width:calc(100% - 32px);margin:16px;background:var(--acc);color:#fff;border:0;border-radius:14px;font-size:19px;font-weight:700;min-height:56px}
+.step{display:flex;align-items:center;gap:6px}.step button{width:40px;height:36px;border:0;border-radius:8px;background:light-dark(#e9e9ee,#2c2c2e);color:var(--ink);font-size:20px}
+.step b{min-width:28px;text-align:center}
+.sw{appearance:none;width:51px;height:31px;border-radius:16px;background:light-dark(#e3e3e8,#39393d);position:relative;transition:.2s;flex:none}
+.sw::before{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:.2s}
+.sw:checked{background:var(--ok)}.sw:checked::before{left:22px}
+select{font-size:16px;border:0;background:none;color:var(--acc);text-align:right}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:10px}
+.tile{background:light-dark(#e8eef3,#1e2830);border-radius:10px;padding:10px}
+.tile span{font-size:12px;color:var(--sub)}.tile b{display:block;font-size:24px;line-height:1.15}.tile i{font-style:normal;font-size:12px;color:var(--sub);margin-left:4px}
+.tile.hero{grid-column:span 2;background:var(--acc);color:#fff}.tile.hero span,.tile.hero i{color:#fffc}
+.money{white-space:nowrap}.tot{font-size:20px;font-weight:700}.tot .money{color:var(--acc)}
+.badge{font-size:12px;font-weight:700;padding:3px 8px;border-radius:99px;white-space:nowrap}
+.note{color:var(--sub);font-size:13px;margin:6px 12px 0}
+.empty{text-align:center;color:var(--sub);padding:28px 16px}
+nav{position:fixed;left:0;right:0;bottom:0;background:light-dark(#f9f9fbee,#121214ee);backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;max-width:186px;border:0;background:none;color:var(--sub);font-size:11px;padding:8px 0 6px;min-height:52px}
+nav button.on{color:var(--acc)}nav svg{display:block;margin:0 auto 2px;width:26px;height:26px}
+.sheet{position:fixed;inset:0;background:#000000a6;display:none;align-items:flex-end;justify-content:center;z-index:9}
+.sheet.open{display:flex}.sheet>div{background:var(--bg);border:1.5px solid #fff;border-bottom:0;box-shadow:0 -6px 30px #0006;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+.plan{display:flex;align-items:center;gap:12px;border:2px solid var(--line);border-radius:14px;padding:14px;margin:10px 16px;background:var(--card);width:calc(100% - 32px);text-align:left;color:var(--ink);font:inherit}
+.plan.on{border-color:var(--acc)}.save{background:#2e9d4f22;color:var(--ok)}
+.viewer{position:fixed;inset:0;z-index:20;background:#3a3a3e;display:none;flex-direction:column}
+.viewer.open{display:flex}
+.viewer .vbar{display:flex;align-items:center;gap:8px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px;background:#1c1c1ef2;color:#fff}
+.viewer .vbar h1{flex:1;font-size:16px;margin:0;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.viewer .vbar button{border:0;border-radius:10px;font:inherit;font-weight:600;font-size:16px;min-height:44px;padding:0 14px;background:none;color:#8fc8ff}
+.viewer .vbar button.pr{background:#0a84ff;color:#fff}
+.viewer .vstage{flex:1;overflow:hidden;position:relative;touch-action:none}
+.viewer .vpage{position:absolute;left:0;top:0;width:612px;min-height:792px;background:#fff;box-shadow:0 4px 24px #0008;transform-origin:0 0}
+.viewer .vpage .doc{margin:0;border-radius:0;box-shadow:none;padding:40px 44px;font-size:12px}
+.viewer .vhint{position:absolute;left:50%;bottom:calc(14px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#000a;color:#fff;font-size:12px;padding:6px 12px;border-radius:20px;white-space:nowrap;pointer-events:none}
+.hdrow,.hdprod{display:flex;align-items:center;gap:12px;text-align:left;color:var(--ink)!important}.hdsearch{width:100%;min-height:40px;border:1.5px solid var(--line);border-radius:10px;padding:0 10px;font:inherit;font-size:16px;background:var(--bg);color:var(--ink)}.hdrow .l,.hdprod .l{flex:1;display:flex;flex-direction:column;gap:1px}.hdrow small,.hdprod small{color:var(--sub);font-size:13px;font-weight:400}
+.hdthumb{flex:none;width:56px;height:56px;border-radius:8px;overflow:hidden;border:1px solid var(--line);display:flex;align-items:center;justify-content:center}.hdthumb svg{width:56px;height:56px}.hdempty{font-size:26px;color:var(--sub)}
+.hdsize{font-size:19px;font-weight:800;letter-spacing:-.2px}
+.doc{background:#fff;color:#111;margin:16px;border-radius:6px;padding:20px;font-size:13px;box-shadow:0 2px 10px #0003}
+.doc h2{color:#c4631a;margin:0 0 2px;font-size:22px}.doc .r{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid #eee}
+.doc small{color:#777;display:block}
+.toast{border:1.5px solid #fff;position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:12px;font-size:15px;opacity:0;transition:.3s;pointer-events:none;z-index:10;max-width:90%}
+.toast.show{opacity:1}
+.big{box-shadow:0 4px 0 #b85d0f,0 6px 14px #f0801a44;transition:transform .12s ease,box-shadow .12s ease}
+.big:active{transform:translateY(4px);box-shadow:0 0 0 #b85d0f,0 2px 6px #f0801a33}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px}
+.tile-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:104px;border:2px solid var(--acc);border-radius:16px;background:var(--card);color:var(--ink);font:inherit;font-weight:700;font-size:17px;box-shadow:0 4px 0 var(--acc);transition:transform .12s ease,box-shadow .12s ease}
+.tile-btn span{font-size:34px;line-height:1}
+.tile-btn:active{transform:translateY(4px);box-shadow:0 0 0 var(--acc);background:var(--accs)}
+.matbig{display:flex;align-items:center;gap:14px;width:100%;border:1px solid light-dark(#c9d3dd,#45505c);border-radius:16px;background:light-dark(#eef2f6,#262d35);color:light-dark(#1f2d3a,#e8edf2);font:inherit;padding:18px 16px;min-height:88px;box-shadow:0 4px 0 light-dark(#b4c0cc,#161b21),0 6px 14px #0000001a;transition:transform .12s ease,box-shadow .12s ease;-webkit-user-select:none;user-select:none}
+.matbig small{display:block;color:light-dark(#5b6b7a,#a9b5c1);font-size:14px;margin-top:2px}
+.matbig:active{transform:translateY(4px);box-shadow:0 0 0 light-dark(#b4c0cc,#161b21),0 2px 4px #00000014}
+.pressbtn{display:flex;align-items:center;gap:12px;width:100%;border:0;background:var(--card);color:var(--ink);font:inherit;padding:14px;min-height:64px;transition:transform .15s ease,background-color .15s ease,box-shadow .15s ease;-webkit-user-select:none;user-select:none}
+.pressbtn small{display:block;color:var(--sub);font-size:13px}
+.pressbtn:active,.pressbtn.press{transform:translateY(3px) scale(.975);background:light-dark(#ececf1,#26262a);box-shadow:inset 0 2px 6px #0002}
+#banner{border:1.5px solid #fff;position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));transform:translate(-50%,-160%);width:min(94%,520px);background:var(--card);color:var(--ink);border-radius:18px;padding:12px 14px;box-shadow:0 8px 30px #0004;z-index:11;transition:transform .35s;cursor:pointer}
+#banner.show{transform:translate(-50%,0)}
+.lock{display:inline-block;font-size:12px;color:var(--acc);margin-left:6px}
+#splash{position:fixed;inset:0;z-index:50;background:#0f0b09;display:flex;align-items:center;justify-content:center;overflow:hidden;transition:opacity .45s ease}
+#splash.gone{opacity:0;pointer-events:none}
+#splash .board{flex:none;transform-origin:center center}
+@keyframes scan{0%{transform:translateY(-40px);opacity:0}15%{opacity:1}85%{opacity:1}100%{transform:translateY(400px);opacity:0}}
+@keyframes blink{0%,100%{opacity:.35}50%{opacity:1}}
+#splash .enter{transition:transform .12s ease,box-shadow .12s ease}#splash .enter:active{transform:translateY(3px);box-shadow:0 0 0 #2a9fb0,0 0 14px #5fe6f566}
+#fp{position:fixed;inset:0;z-index:8;background:#0f3366;display:flex;flex-direction:column;touch-action:none}
+#fp header{background:#0b2850;color:#fff;padding:calc(8px + env(safe-area-inset-top)) 10px 8px}#fp header h1{font-size:19px;text-align:center;color:#fff}
+#fp .back{color:#9fd2ff}#fp svg{flex:1;width:100%;display:block;touch-action:none;cursor:grab}
+#fp .modes{display:flex;gap:2px;background:#ffffff1f;border-radius:10px;padding:2px;margin:0 10px 8px}#fp .modes button{flex:1;border:0;background:none;color:#cfe3ff;font:inherit;font-size:15px;font-weight:600;padding:8px;border-radius:8px}#fp .modes button.on{background:#fff;color:#0b2850}
+#fp .tools{position:absolute;right:12px;bottom:calc(64px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:10px}#fp .tools button{width:48px;height:48px;border-radius:50%;border:1.5px solid #fff;background:#0b2850dd;color:#fff;font-size:22px}
+#fp canvas{flex:1;width:100%;display:block;touch-action:none}
+#fp .hint{position:absolute;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#0009;color:#fff;font-size:13px;padding:7px 14px;border-radius:99px;white-space:nowrap}
+.drawer{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 10px;padding:16px 16px;border:1px solid light-dark(#9aa5b1,#58626d);border-radius:10px;background:linear-gradient(180deg,light-dark(#f3f5f7,#4a535d),light-dark(#dde2e7,#3c444d));color:var(--ink);font:inherit;text-align:left;box-shadow:0 3px 0 light-dark(#9aa5b1,#21272d),0 5px 10px #0002;transition:transform .12s ease,box-shadow .12s ease}
+.drawer:active{transform:translateY(3px);box-shadow:0 0 0 light-dark(#9aa5b1,#21272d),0 2px 4px #0002}.drawer .dl{flex:1}.drawer .dl b{display:block;font-size:19px}.drawer .dl small{color:var(--sub);font-size:13px}
+.drawer .handle{width:56px;height:10px;border-radius:5px;background:linear-gradient(180deg,#9aa3ad,#6c7580);box-shadow:inset 0 1px 0 #fff8}.drawer .cnt{min-width:34px;text-align:center;font-weight:800;font-size:15px;background:light-dark(#fff,#2b3138);border-radius:99px;padding:3px 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:6px 16px 16px}.chips button{border:1.5px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:9px 14px;font:inherit;font-size:15px}
+.testpro{margin:12px 16px 0;background:light-dark(#e6eef7,#1d2732);border-radius:14px;padding:12px 14px}.testpro small{display:block;color:var(--sub);font-size:13px;margin-top:6px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="splash" role="dialog" aria-label="Welcome to TradeScan Floors"><div class="board"><div style="position:absolute;top:22px;right:20px;z-index:3;font:500 12px 'JetBrains Mono',monospace;color:#fbf7f299">Version 1.08 · preview</div><div style="width:390px;height:844px;position:relative;overflow:hidden;background:#0f0b09;font-family:Archivo,system-ui,sans-serif;color:#fbf7f2">
+<div style="position:absolute;left:-260px;right:-260px;bottom:-130px;height:650px;perspective:620px;perspective-origin:50% 0%">
+<div style="position:absolute;inset:0;transform:rotateX(60deg);transform-origin:50% 0%">
+<svg width="910" height="1400" viewBox="0 0 910 1400" style="display:block" aria-hidden="true"><defs>
+<filter id="g1" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.004 0.09" numOctaves="3" seed="1"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2.2 1.25"/></filter>
+<filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<linearGradient id="sh1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f0b09" stop-opacity=".95"/><stop offset=".3" stop-color="#0f0b09" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></linearGradient>
+<radialGradient id="lt1" cx=".5" cy=".5" r=".55"><stop offset="0" stop-color="#ffcf94" stop-opacity=".45"/><stop offset=".6" stop-color="#ffcf94" stop-opacity=".08"/><stop offset="1" stop-color="#ffcf94" stop-opacity="0"/></radialGradient>
+<linearGradient id="sheen" x1="0" y1="0" x2="1" y2="0"><stop offset=".3" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".16"/><stop offset=".7" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="fill1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fe6f5" stop-opacity=".02"/><stop offset="1" stop-color="#5fe6f5" stop-opacity=".16"/></linearGradient>
+</defs>
+<rect width="910" height="1400" fill="#2a1a10"/><rect x="-114" y="0" width="207" height="55" rx="1.5" fill="#4e3220"/><rect x="96" y="0" width="297" height="55" rx="1.5" fill="#4e3220"/><rect x="396" y="0" width="297" height="55" rx="1.5" fill="#6b4429"/><rect x="696" y="0" width="207" height="55" rx="1.5" fill="#4e3220"/><rect x="906" y="0" width="252" height="55" rx="1.5" fill="#4e3220"/><rect x="-46" y="58" width="207" height="55" rx="1.5" fill="#4e3220"/><rect x="164" y="58" width="342" height="55" rx="1.5" fill="#5a3a24"/><rect x="509" y="58" width="342" height="55" rx="1.5" fill="#4e3220"/><rect x="854" y="58" width="252" height="55" rx="1.5" fill="#6b4429"/><rect x="-129" y="116" width="207" height="55" rx="1.5" fill="#5a3a24"/><rect x="81" y="116" width="297" height="55" rx="1.5" fill="#5a3a24"/><rect x="381" y="116" width="252" height="55" rx="1.5" fill="#734b2e"/><rect x="636" y="116" width="207" height="55" rx="1.5" fill="#734b2e"/><rect x="846" y="116" width="207" height="55" rx="1.5" fill="#4e3220"/><rect x="-77" y="174" width="252" height="55" rx="1.5" fill="#5a3a24"/><rect x="178" y="174" width="252" height="55" rx="1.5" fill="#553623"/><rect x="433" y="174" width="342" height="55" rx="1.5" fill="#4e3220"/><rect x="778" y="174" width="342" height="55" rx="1.5" fill="#6b4429"/><rect x="-72" y="232" width="252" height="55" rx="1.5" fill="#5a3a24"/><rect x="183" y="232" width="342" height="55" rx="1.5" fill="#553623"/><rect x="528" y="232" width="252" height="55" rx="1.5" fill="#61402a"/><rect x="783" y="232" width="207" height="55" rx="1.5" fill="#553623"/><rect x="-149" y="290" width="252" height="55" rx="1.5" fill="#5a3a24"/><rect x="106" y="290" width="207" height="55" rx="1.5" fill="#5a3a24"/><rect x="316" y="290" width="252" height="55" rx="1.5" fill="#553623"/><rect x="571" y="290" width="297" height="55" rx="1.5" fill="#5a3a24"/><rect x="871" y="290" width="342" height="55" rx="1.5" fill="#734b2e"/><rect x="-142" y="348" width="207" height="55" rx="1.5" fill="#553623"/><rect x="68" y="348" width="207" height="55" rx="1.5" fill="#553623"/><rect x="278" y="348" width="252" height="55" rx="1.5" fill="#734b2e"/><rect x="533" y="348" width="297" height="55" rx="1.5" fill="#5a3a24"/><rect x="833" y="348" width="342" height="55" rx="1.5" fill="#5a3a24"/><rect x="-191" y="406" width="207" height="55" rx="1.5" fill="#553623"/><rect x="19" y="406" width="207" height="55" rx="1.5" fill="#553623"/><rect x="229" y="406" width="342" height="55" rx="1.5" fill="#4e3220"/><rect x="574" y="406" width="207" height="55" rx="1.5" fill="#4e3220"/><rect x="784" y="406" width="252" height="55" rx="1.5" fill="#553623"/><rect x="-193" y="464" width="252" height="55" rx="1.5" fill="#6b4429"/><rect x="62" y="464" width="342" height="55" rx="1.5" fill="#734b2e"/><rect x="407" y="464" width="342" height="55" rx="1.5" fill="#5a3a24"/><rect x="752" y="464" width="342" height="55" rx="1.5" fill="#553623"/><rect x="-73" y="522" width="207" height="55" rx="1.5" fill="#61402a"/><rect x="137" y="522" width="252" height="55" rx="1.5" fill="#5a3a24"/><rect x="392" y="522" width="252" height="55" rx="1.5" fill="#4e3220"/><rect x="647" y="522" width="297" height="55" rx="1.5" fill="#553623"/><rect x="-190" y="580" width="297" height="55" rx="1.5" fill="#61402a"/><rect x="110" y="580" width="252" height="55" rx="1.5" fill="#5a3a24"/><rect x="365" y="580" width="342" height="55" rx="1.5" fill="#5a3a24"/><rect x="710" y="580" width="342" height="55" rx="1.5" fill="#4e3220"/><rect x="-172" y="638" width="207" height="55" rx="1.5" fill="#553623"/><rect x="38" y="638" width="252" height="55" rx="1.5" fill="#553623"/><rect x="293" y="638" width="342" height="55" rx="1.5" fill="#4e3220"/><rect x="638" y="638" width="297" height="55" rx="1.5" fill="#734b2e"/><rect x="-119" y="696" width="342" height="55" rx="1.5" fill="#5a3a24"/><rect x="226" y="696" width="252" height="55" rx="1.5" fill="#4e3220"/><rect x="481" y="696" width="207" height="55" rx="1.5" fill="#734b2e"/><rect x="691" y="696" width="207" height="55" rx="1.5" fill="#4e3220"/><rect x="901" y="696" width="342" height="55" rx="1.5" fill="#5a3a24"/><rect x="-209" y="754" width="342" height="55" rx="1.5" fill="#4e3220"/><rect x="136" y="754" width="342" height="55" rx="1.5" fill="#6b4429"/><rect x="481" y="754" width="252" height="55" rx="1.5" fill="#5a3a24"/><rect x="736" y="754" width="207" height="55" rx="1.5" fill="#6b4429"/><rect x="-191" y="812" width="297" height="55" rx="1.5" fill="#4e3220"/><rect x="109" y="812" width="252" height="55" rx="1.5" fill="#61402a"/><rect x="364" y="812" width="297" height="55" rx="1.5" fill="#5a3a24"/><rect x="664" y="812" width="297" height="55" rx="1.5" fill="#6b4429"/><rect x="-127" y="870" width="342" height="55" rx="1.5" fill="#734b2e"/><rect x="218" y="870" width="207" height="55" rx="1.5" fill="#6b4429"/><rect x="428" y="870" width="207" height="55" rx="1.5" fill="#734b2e"/><rect x="638" y="870" width="342" height="55" rx="1.5" fill="#734b2e"/><rect x="-77" y="928" width="252" height="55" rx="1.5" fill="#734b2e"/><rect x="178" y="928" width="297" height="55" rx="1.5" fill="#734b2e"/><rect x="478" y="928" width="297" height="55" rx="1.5" fill="#5a3a24"/><rect x="778" y="928" width="297" height="55" rx="1.5" fill="#5a3a24"/><rect x="-83" y="986" width="297" height="55" rx="1.5" fill="#734b2e"/><rect x="217" y="986" width="207" height="55" rx="1.5" fill="#6b4429"/><rect x="427" y="986" width="207" height="55" rx="1.5" fill="#553623"/><rect x="637" y="986" width="297" height="55" rx="1.5" fill="#4e3220"/><rect x="-95" y="1044" width="207" height="55" rx="1.5" fill="#734b2e"/><rect x="115" y="1044" width="342" height="55" rx="1.5" fill="#61402a"/><rect x="460" y="1044" width="207" height="55" rx="1.5" fill="#4e3220"/><rect x="670" y="1044" width="342" height="55" rx="1.5" fill="#4e3220"/><rect x="-218" y="1102" width="207" height="55" rx="1.5" fill="#4e3220"/><rect x="-8" y="1102" width="207" height="55" rx="1.5" fill="#5a3a24"/><rect x="202" y="1102" width="297" height="55" rx="1.5" fill="#553623"/><rect x="502" y="1102" width="252" height="55" rx="1.5" fill="#6b4429"/><rect x="757" y="1102" width="297" height="55" rx="1.5" fill="#734b2e"/><rect x="-130" y="1160" width="297" height="55" rx="1.5" fill="#6b4429"/><rect x="170" y="1160" width="297" height="55" rx="1.5" fill="#734b2e"/><rect x="470" y="1160" width="207" height="55" rx="1.5" fill="#553623"/><rect x="680" y="1160" width="342" height="55" rx="1.5" fill="#61402a"/><rect x="-140" y="1218" width="252" height="55" rx="1.5" fill="#553623"/><rect x="115" y="1218" width="207" height="55" rx="1.5" fill="#5a3a24"/><rect x="325" y="1218" width="342" height="55" rx="1.5" fill="#734b2e"/><rect x="670" y="1218" width="252" height="55" rx="1.5" fill="#553623"/><rect x="-222" y="1276" width="297" height="55" rx="1.5" fill="#734b2e"/><rect x="78" y="1276" width="207" height="55" rx="1.5" fill="#61402a"/><rect x="288" y="1276" width="252" height="55" rx="1.5" fill="#6b4429"/><rect x="543" y="1276" width="342" height="55" rx="1.5" fill="#734b2e"/><rect x="888" y="1276" width="297" height="55" rx="1.5" fill="#4e3220"/><rect x="-76" y="1334" width="297" height="55" rx="1.5" fill="#553623"/><rect x="224" y="1334" width="297" height="55" rx="1.5" fill="#734b2e"/><rect x="524" y="1334" width="252" height="55" rx="1.5" fill="#4e3220"/><rect x="779" y="1334" width="342" height="55" rx="1.5" fill="#61402a"/><rect x="-171" y="1392" width="342" height="55" rx="1.5" fill="#5a3a24"/><rect x="174" y="1392" width="252" height="55" rx="1.5" fill="#553623"/><rect x="429" y="1392" width="252" height="55" rx="1.5" fill="#5a3a24"/><rect x="684" y="1392" width="252" height="55" rx="1.5" fill="#61402a"/>
+<rect width="910" height="1400" filter="url(#g1)" opacity=".55"/><rect width="910" height="1400" fill="url(#lt1)"/><rect x="0" y="0" width="910" height="1400" fill="url(#sheen)" transform="skewX(-25)"/><rect width="910" height="1400" fill="url(#sh1)"/>
+<path d="M230 260H680V1020H230Z" fill="url(#fill1)"/>
+<g stroke="#5fe6f5" stroke-width="1" opacity=".3"><path d="M230 300H680"/><path d="M230 345H680"/><path d="M230 390H680"/><path d="M230 435H680"/><path d="M230 480H680"/><path d="M230 525H680"/><path d="M230 570H680"/><path d="M230 615H680"/><path d="M230 660H680"/><path d="M230 705H680"/><path d="M230 750H680"/><path d="M230 795H680"/><path d="M230 840H680"/><path d="M230 885H680"/><path d="M230 930H680"/><path d="M230 975H680"/><path d="M275 260V1020"/><path d="M320 260V1020"/><path d="M365 260V1020"/><path d="M410 260V1020"/><path d="M455 260V1020"/><path d="M500 260V1020"/><path d="M545 260V1020"/><path d="M590 260V1020"/><path d="M635 260V1020"/></g>
+<g filter="url(#glow)" stroke="#9ff6ff" fill="none"><path d="M230 260H680V1020H230Z" stroke-width="3"/><path d="M230 230V200M680 230V200M230 215H680M710 260H740M710 1020H740M725 260V1020" stroke-width="2"/></g>
+<g fill="#c8fbff" filter="url(#glow)"><circle cx="655" cy="1015" r="2" opacity="0.68"/><circle cx="637" cy="256" r="3.5" opacity="0.53"/><circle cx="474" cy="261" r="2.5" opacity="0.82"/><circle cx="489" cy="265" r="2" opacity="0.78"/><circle cx="676" cy="476" r="3" opacity="0.78"/><circle cx="681" cy="335" r="2" opacity="0.77"/><circle cx="485" cy="260" r="3.5" opacity="0.89"/><circle cx="230" cy="703" r="2.5" opacity="0.85"/><circle cx="678" cy="322" r="3" opacity="0.86"/><circle cx="500" cy="1020" r="2.5" opacity="0.88"/><circle cx="679" cy="974" r="2" opacity="0.88"/><circle cx="382" cy="1020" r="3.5" opacity="0.53"/><circle cx="655" cy="262" r="2" opacity="0.87"/><circle cx="526" cy="1023" r="3" opacity="0.86"/><circle cx="240" cy="1017" r="2" opacity="0.75"/><circle cx="676" cy="841" r="3.5" opacity="0.96"/><circle cx="229" cy="322" r="2.5" opacity="0.91"/><circle cx="553" cy="1022" r="3.5" opacity="0.98"/><circle cx="677" cy="325" r="2" opacity="0.74"/><circle cx="675" cy="459" r="3" opacity="0.80"/><circle cx="661" cy="1020" r="2" opacity="0.73"/><circle cx="229" cy="562" r="3.5" opacity="0.53"/><circle cx="673" cy="256" r="2" opacity="0.55"/><circle cx="684" cy="669" r="2" opacity="0.94"/><circle cx="228" cy="371" r="3" opacity="0.74"/><circle cx="617" cy="260" r="3.5" opacity="0.66"/><circle cx="678" cy="335" r="2.5" opacity="0.76"/><circle cx="680" cy="979" r="2" opacity="0.88"/><circle cx="674" cy="1022" r="3" opacity="0.76"/><circle cx="677" cy="531" r="3" opacity="0.82"/><circle cx="683" cy="875" r="2.5" opacity="0.60"/><circle cx="225" cy="526" r="3" opacity="0.74"/><circle cx="685" cy="786" r="3" opacity="0.98"/><circle cx="262" cy="1020" r="3" opacity="0.60"/><circle cx="447" cy="263" r="2" opacity="0.92"/><circle cx="642" cy="263" r="3.5" opacity="0.94"/><circle cx="228" cy="863" r="3.5" opacity="0.73"/><circle cx="553" cy="256" r="2.5" opacity="0.80"/><circle cx="226" cy="876" r="3.5" opacity="0.83"/><circle cx="301" cy="1015" r="2" opacity="0.76"/><circle cx="684" cy="593" r="2.5" opacity="0.51"/><circle cx="677" cy="484" r="3" opacity="0.77"/><circle cx="682" cy="310" r="3.5" opacity="0.91"/><circle cx="680" cy="659" r="3.5" opacity="0.89"/><circle cx="576" cy="256" r="2" opacity="0.78"/><circle cx="537" cy="1020" r="2" opacity="0.94"/><circle cx="340" cy="263" r="3.5" opacity="0.78"/><circle cx="431" cy="260" r="2.5" opacity="0.85"/><circle cx="233" cy="646" r="2.5" opacity="0.85"/><circle cx="649" cy="1017" r="3.5" opacity="0.57"/><circle cx="405" cy="262" r="3.5" opacity="0.54"/><circle cx="587" cy="1017" r="3" opacity="0.57"/><circle cx="677" cy="1000" r="3.5" opacity="0.94"/><circle cx="683" cy="1009" r="3.5" opacity="1.00"/><circle cx="227" cy="516" r="3" opacity="0.51"/><circle cx="225" cy="593" r="3" opacity="0.76"/><circle cx="285" cy="257" r="2" opacity="0.54"/><circle cx="251" cy="1018" r="2.5" opacity="0.91"/><circle cx="413" cy="1020" r="3.5" opacity="0.85"/><circle cx="359" cy="257" r="2" opacity="0.63"/><circle cx="519" cy="256" r="2.5" opacity="0.53"/><circle cx="433" cy="261" r="3" opacity="0.81"/><circle cx="464" cy="256" r="2.5" opacity="0.63"/><circle cx="678" cy="411" r="2.5" opacity="0.64"/><circle cx="683" cy="471" r="2" opacity="0.51"/><circle cx="677" cy="650" r="3.5" opacity="0.83"/><circle cx="228" cy="995" r="2.5" opacity="0.67"/><circle cx="678" cy="563" r="2.5" opacity="0.51"/><circle cx="419" cy="1022" r="3.5" opacity="0.94"/><circle cx="501" cy="1015" r="2.5" opacity="0.58"/><circle cx="230" cy="260" r="8"/><circle cx="680" cy="260" r="8"/><circle cx="680" cy="1020" r="8"/><circle cx="230" cy="1020" r="8"/></g>
+</svg></div></div>
+<div style="position:absolute;left:40px;right:40px;top:480px;height:3px;border-radius:2px;background:linear-gradient(90deg,transparent,#d9fdff,transparent);box-shadow:0 0 22px 4px #5fe6f5aa;animation:scan 2.8s ease-in-out infinite"></div>
+<div style="position:absolute;left:142px;top:512px;font:700 13px 'JetBrains Mono',monospace;color:#e6feff;background:#071416d9;padding:5px 10px;border-radius:8px;border:1px solid #9ff6ff;box-shadow:0 0 14px #5fe6f566">14′ 0″</div>
+<div style="position:absolute;right:22px;top:604px;font:700 13px 'JetBrains Mono',monospace;color:#e6feff;background:#071416d9;padding:5px 10px;border-radius:8px;border:1px solid #9ff6ff;box-shadow:0 0 14px #5fe6f566">12′ 6″</div>
+<div style="position:absolute;left:118px;top:660px;font:700 12px 'JetBrains Mono',monospace;color:#071416;background:#9ff6ff;padding:5px 10px;border-radius:8px;box-shadow:0 0 18px #5fe6f5">175 SQ FT</div>
+<div style="position:absolute;left:18px;top:470px;border-top-width:3px;border-left-width:3px;border-top-left-radius:10px;width:34px;height:34px;border-color:#9ff6ff;border-style:solid;border-width:0;filter:drop-shadow(0 0 6px #5fe6f5)" aria-hidden="true"></div><div style="position:absolute;right:18px;top:470px;border-top-width:3px;border-right-width:3px;border-top-right-radius:10px;width:34px;height:34px;border-color:#9ff6ff;border-style:solid;border-width:0;filter:drop-shadow(0 0 6px #5fe6f5)" aria-hidden="true"></div><div style="position:absolute;left:18px;bottom:156px;border-bottom-width:3px;border-left-width:3px;border-bottom-left-radius:10px;width:34px;height:34px;border-color:#9ff6ff;border-style:solid;border-width:0;filter:drop-shadow(0 0 6px #5fe6f5)" aria-hidden="true"></div><div style="position:absolute;right:18px;bottom:156px;border-bottom-width:3px;border-right-width:3px;border-bottom-right-radius:10px;width:34px;height:34px;border-color:#9ff6ff;border-style:solid;border-width:0;filter:drop-shadow(0 0 6px #5fe6f5)" aria-hidden="true"></div>
+<div style="position:absolute;left:0;right:0;top:0;height:480px;background:linear-gradient(180deg,#0f0b09 72%,#0f0b0900)"></div>
+<div style="position:absolute;left:28px;right:28px;top:54px;display:flex;flex-direction:column;gap:11px">
+<div style="display:flex;align-items:center;gap:12px">
+<svg width="46" height="46" viewBox="0 0 48 48" fill="none" aria-hidden="true" style="filter:drop-shadow(0 0 10px #5fe6f577)"><path d="M8 40V8h32" stroke="#fbf7f2" stroke-width="4" stroke-linecap="round"/><path d="M8 40h32" stroke="#fbf7f2" stroke-width="4" stroke-linecap="round" opacity=".45"/><path d="M18 30a12 12 0 0 1 12-12" stroke="#9ff6ff" stroke-width="3.5" stroke-linecap="round"/><path d="M18 22a4 4 0 0 1 4-4" stroke="#9ff6ff" stroke-width="3.5" stroke-linecap="round"/><circle cx="18" cy="30" r="3" fill="#9ff6ff"/></svg>
+<div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap"><h1 style="margin:0;font-size:40px;line-height:1;font-weight:900;letter-spacing:-1px;text-shadow:0 2px 24px #00000080">TradeScan</h1><span style="font-size:26px;font-weight:700;color:#9ff6ff;text-shadow:0 0 18px #5fe6f5aa">Floors</span></div>
+</div>
+<p style="margin:0;font-size:18px;line-height:1.3;font-weight:700;color:#fbf7f2">From scan to paid, in one app.</p>
+<div style="display:flex;flex-direction:column;gap:6px"><div style="display:flex;align-items:center;gap:12px"><div style="width:30px;height:30px;flex:none;border-radius:9px;background:#9ff6ff1a;border:1px solid #9ff6ff66;display:flex;align-items:center;justify-content:center;box-shadow:0 0 12px #5fe6f533"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9ff6ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M8 12h8"/></svg></div><div style="display:flex;flex-direction:column"><span style="font-size:15px;font-weight:800;color:#fbf7f2;line-height:1.15">Scan</span><span style="font-size:12.5px;color:#cfc6bd;line-height:1.2">LiDAR measures every edge</span></div></div><div style="display:flex;align-items:center;gap:12px"><div style="width:30px;height:30px;flex:none;border-radius:9px;background:#9ff6ff1a;border:1px solid #9ff6ff66;display:flex;align-items:center;justify-content:center;box-shadow:0 0 12px #5fe6f533"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9ff6ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h7l4 4v14H7zM10 12h5M10 16h5"/></svg></div><div style="display:flex;flex-direction:column"><span style="font-size:15px;font-weight:800;color:#fbf7f2;line-height:1.15">Quote</span><span style="font-size:12.5px;color:#cfc6bd;line-height:1.2">Prices, tax and materials</span></div></div><div style="display:flex;align-items:center;gap:12px"><div style="width:30px;height:30px;flex:none;border-radius:9px;background:#9ff6ff1a;border:1px solid #9ff6ff66;display:flex;align-items:center;justify-content:center;box-shadow:0 0 12px #5fe6f533"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9ff6ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12l16-8-6 16-3-7z"/></svg></div><div style="display:flex;flex-direction:column"><span style="font-size:15px;font-weight:800;color:#fbf7f2;line-height:1.15">Send</span><span style="font-size:12.5px;color:#cfc6bd;line-height:1.2">Client taps Accept</span></div></div><div style="display:flex;align-items:center;gap:12px"><div style="width:30px;height:30px;flex:none;border-radius:9px;background:#9ff6ff1a;border:1px solid #9ff6ff66;display:flex;align-items:center;justify-content:center;box-shadow:0 0 12px #5fe6f533"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9ff6ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6l.5.5L6.5 5M4.5 12l.5.5L6.5 11M4.5 18l.5.5L6.5 17"/></svg></div><div style="display:flex;flex-direction:column"><span style="font-size:15px;font-weight:800;color:#fbf7f2;line-height:1.15">Itemized shopping lists</span><span style="font-size:12.5px;color:#cfc6bd;line-height:1.2">Materials by lengths available</span></div></div><div style="display:flex;align-items:center;gap:12px"><div style="width:30px;height:30px;flex:none;border-radius:9px;background:#9ff6ff1a;border:1px solid #9ff6ff66;display:flex;align-items:center;justify-content:center;box-shadow:0 0 12px #5fe6f533"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9ff6ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg></div><div style="display:flex;flex-direction:column"><span style="font-size:15px;font-weight:800;color:#fbf7f2;line-height:1.15">Invoice</span><span style="font-size:12.5px;color:#cfc6bd;line-height:1.2">One tap from the quote</span></div></div><div style="display:flex;align-items:center;gap:12px"><div style="width:30px;height:30px;flex:none;border-radius:9px;background:#9ff6ff1a;border:1px solid #9ff6ff66;display:flex;align-items:center;justify-content:center;box-shadow:0 0 12px #5fe6f533"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9ff6ff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18M16 7c0-1.7-1.8-3-4-3s-4 1.3-4 3 1.8 2.6 4 3 4 1.3 4 3-1.8 3-4 3-4-1.3-4-3"/></svg></div><div style="display:flex;flex-direction:column"><span style="font-size:15px;font-weight:800;color:#fbf7f2;line-height:1.15">Get paid</span><span style="font-size:12.5px;color:#cfc6bd;line-height:1.2">Friendly reminders built in</span></div></div></div>
+</div>
+<div style="position:absolute;left:30px;right:30px;bottom:44px;display:flex;flex-direction:column;gap:12px;align-items:stretch">
+<button type="button" class="enter" data-act="enterApp" style="display:flex;align-items:center;justify-content:center;gap:10px;min-height:58px;width:100%;border:0;cursor:pointer;border-radius:16px;background:#9ff6ff;color:#06191c;font:800 20px Archivo,system-ui,sans-serif;text-decoration:none;box-shadow:0 4px 0 #2a9fb0,0 0 26px #5fe6f588">Enter<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#06191c" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+<div style="text-align:center;font:500 12px 'JetBrains Mono',monospace;color:#b9c7cc">LiDAR ready · tap Enter</div>
+</div>
+</div></div></div>
+<div id="app"></div>
+<nav id="tabs"></nav>
+<div class="sheet" id="sheet"><div id="sheetBody"></div></div>
+<div class="viewer" id="viewer"><div class="vbar"><button data-act="vClose">Close</button><h1 id="vTitle"></h1><button class="pr" data-act="vPrint">🖨️ Print</button></div><div class="vstage" id="vStage"><div class="vpage" id="vPage"></div><div class="vhint">Pinch or double-tap to zoom · drag to move</div></div></div>
+<div class="toast" id="toast"></div>
+<div id="banner" role="button" tabindex="0"></div>
+<script>
+const FQKEY=(()=>{try{const a=localStorage.getItem("tsCurrent");return a?"fq:"+a:"fq:guest"}catch(e){return"fq:guest"}})();
+{
+const REF="Refinish (sand & varnish)",FT=["Laminate","Vinyl plank","Engineered hardwood","Solid hardwood","Tile","Large format tile","Carpet",REF],NONE="None (trim only)",ROOMFT=[...FT,NONE];
+const START={"Refinish (sand & varnish)":[3.5,.6,0,0],"Laminate":[2.5,3,10,20],"Vinyl plank":[2.5,3.5,10,22],"Engineered hardwood":[4,6,10,22],"Solid hardwood":[5,7,10,20],"Tile":[7,4,12,12],"Large format tile":[11,6,15,16],"Carpet":[1.75,3.5,8,0]};
+const defRates=()=>({biz:{name:"",phone:"",email:"",address:"",tax:""},floors:Object.fromEntries(FT.map(t=>[t,{install:START[t][0],material:START[t][1],waste:START[t][2],box:START[t][3]}])),defFloor:"Laminate",supply:false,removal:1.25,level:2.5,underlay:.6,bbInstall:2.5,bbRemove:1,bbMat:1.5,qr:2,qrMat:.9,stock:[8,10,12,14,16],cut:.25,door:2.67,doorFrame:25,transition:40,stair:75,riser:25,topNosing:60,closet:50,minimum:600,rem:{on:true,days:10,max:3,subj:"Friendly reminder: Invoice #{number}",email:"Hi {name},\n\nI hope all is well and that you're enjoying your new floors!\n\nThis is a friendly reminder that invoice #{number} for {total}, sent on {date}, is still showing as open. I've attached a copy for your convenience.\n\nIf you've already sent payment, thank you, and please disregard this note. Otherwise, I'd appreciate payment at your earliest convenience. If you have any questions at all, just reply to this email or call me at {phone}.\n\nThank you again for choosing {business}. It was a pleasure working with you.\n\nBest regards,\n{business}",text:"Hi {name}, hope all is well and you're enjoying the new floors! Just a friendly reminder that invoice #{number} for {total} is still open. If it's already paid, thank you! Any questions, call me at {phone}. – {business}"},cur:"CAD",showPB:true,taxName:"HST",taxPct:13,valid:30});
+let S={jobs:[],rates:defRates(),pro:false};
+try{const d=JSON.parse(localStorage.getItem(FQKEY)||"null");if(d)S=Object.assign(S,d)}catch(e){}
+if(!S.rates.stock){S.rates.stock=[8,10,12,14,16];S.rates.cut=.25}
+if(!S.cut3){if(S.rates.cut===.5)S.rates.cut=.25;S.jobs.forEach(j=>{if(j.rates&&j.rates.cut===.5)j.rates.cut=.25});S.cut3=1}
+if(!S.rates.rem)S.rates.rem=defRates().rem;
+if(S.rates.qrMat==null)S.rates.qrMat=.9;
+if(!S.rates.cur)S.rates.cur="CAD";
+if(S.rates.repeatPct==null)S.rates.repeatPct=5;
+if(S.rates.showPB==null)S.rates.showPB=true;
+{const fix=X=>{if(X&&X.floors)for(const t of FT)if(!X.floors[t])X.floors[t]={install:START[t][0],material:START[t][1],waste:START[t][2],box:START[t][3]}};fix(S.rates);S.jobs.forEach(j=>fix(j.rates))}
+if(!S.num){const mx=k=>Math.max(1000,...S.jobs.filter(j=>j.kind===k).map(j=>j.no))+1;S.num={est:mx("Estimate"),inv:mx("Invoice")}}
+const peekNo=k=>{let n=k==="Estimate"?S.num.est:S.num.inv;const used=new Set(S.jobs.filter(j=>j.kind===k).map(j=>j.no));while(used.has(n))n++;return n};
+const takeNo=k=>{const n=peekNo(k);if(k==="Estimate")S.num.est=n+1;else S.num.inv=n+1;return n};
+let numStart={Estimate:"",Invoice:""};
+const save=()=>{try{(localStorage.setItem(FQKEY,JSON.stringify(S)),window.__cloudSave&&window.__cloudSave())}catch(e){}};
+let tab="jobs",filter="All",cur=null,step=0,roomIx=null,plan="annual",prices=false,fp=false,renameIx=null,fpMode="plan",drawer=null,fromCab=false;
+if(!S.proDefault){S.pro=true;S.proDefault=1}
+// Recount door frames on scanned rooms saved before the fix: a door between two rooms is undercut once
+if(!S.doorFix1){S.jobs.forEach(j=>{const counted=[];j.rooms.forEach(r=>{if(!r.shape||!r.shape.doors)return;
+  r.frames=r.shape.doors.filter(d=>{const m=[(d.a[0]+d.b[0])/2,(d.a[1]+d.b[1])/2];if(counted.some(q=>Math.hypot(q[0]-m[0],q[1]-m[1])<1.2))return false;counted.push(m);return true}).length})});S.doorFix1=1;try{(localStorage.setItem(FQKEY,JSON.stringify(S)),window.__cloudSave&&window.__cloudSave())}catch(e){}}
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money=v=>v.toLocaleString(S.rates.cur==="USD"?"en-US":"en-CA",{style:"currency",currency:S.rates.cur||"CAD"});
+const n0=(v,d=0)=>(+v||0).toLocaleString("en-CA",{maximumFractionDigits:d});
+const uid=()=>Math.random().toString(36).slice(2,10);
+const job=()=>S.jobs.find(j=>j.id===cur);
+
+// ---------- Full-screen document viewer: one tap opens it, pinch to zoom ----------
+const V={s:1,x:0,y:0,fit:1,pts:new Map(),last:null,lastTap:0};
+function openViewer(j,kind){
+  const html=kind==="mat"?matView(j,"Print"):docView(j,"Print");
+  const tmp=document.createElement("div");tmp.innerHTML=html;
+  const doc=tmp.querySelector(".doc");doc.querySelectorAll("[data-act]").forEach(b=>b.closest("div")?.remove());
+  $("#vPage").innerHTML="";$("#vPage").appendChild(doc);
+  $("#vTitle").textContent=kind==="mat"?`Materials list · ${j.kind} #${j.no}`:`${j.kind} #${j.no}${j.cust.name?" · "+j.cust.name:""}`;
+  V.kind=kind;V.job=j.id;$("#viewer").classList.add("open");vFit();
+}
+function vApply(){$("#vPage").style.transform=`translate(${V.x}px,${V.y}px) scale(${V.s})`}
+function vClamp(){const st=$("#vStage"),W=st.clientWidth,H=st.clientHeight,pw=612*V.s,ph=$("#vPage").offsetHeight*V.s;
+  V.x=pw<=W?(W-pw)/2:Math.min(0,Math.max(W-pw,V.x));V.y=ph<=H?12:Math.min(12,Math.max(H-ph-60,V.y))}
+function vFit(){const W=$("#vStage").clientWidth;V.fit=(W-20)/612;V.s=V.fit;V.x=0;V.y=12;vClamp();vApply()}
+function vZoomAt(ns,cx,cy){ns=Math.min(V.fit*6,Math.max(V.fit,ns));V.x=cx-(cx-V.x)*ns/V.s;V.y=cy-(cy-V.y)*ns/V.s;V.s=ns;vClamp();vApply()}
+(()=>{const st=$("#vStage"),rel=e=>{const r=st.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+  st.addEventListener("pointerdown",e=>{st.setPointerCapture(e.pointerId);V.pts.set(e.pointerId,rel(e));V.last=null;
+    if(V.pts.size===1){const now=Date.now(),p=rel(e);if(now-V.lastTap<300){V.s>V.fit*1.05?vFit():vZoomAt(V.fit*2.5,p.x,p.y);V.lastTap=0}else V.lastTap=now}});
+  st.addEventListener("pointermove",e=>{if(!V.pts.has(e.pointerId))return;const p=rel(e),prev=V.pts.get(e.pointerId);V.pts.set(e.pointerId,p);
+    if(V.pts.size>=2){const [a,b]=[...V.pts.values()],d=Math.hypot(a.x-b.x,a.y-b.y),m={x:(a.x+b.x)/2,y:(a.y+b.y)/2};
+      if(V.last){V.x+=m.x-V.last.m.x;V.y+=m.y-V.last.m.y;vZoomAt(V.s*d/V.last.d,m.x,m.y)}V.last={d,m}}
+    else{V.x+=p.x-prev.x;V.y+=p.y-prev.y;vClamp();vApply()}});
+  const up=e=>{V.pts.delete(e.pointerId);V.last=null};st.addEventListener("pointerup",up);st.addEventListener("pointercancel",up);
+  st.addEventListener("wheel",e=>{e.preventDefault();const p=rel(e);vZoomAt(V.s*(e.deltaY<0?1.15:1/1.15),p.x,p.y)},{passive:false});
+  addEventListener("resize",()=>{if($("#viewer").classList.contains("open"))vFit()});
+})();
+// ---------- Home Depot materials (sample data in the preview; live data via the Home Depot data service later) ----------
+const HD_STORES=[
+ {id:"ca-7001",name:"Toronto Leaside",city:"Toronto, ON",c:"CA",lat:43.7075,lng:-79.3610},
+ {id:"ca-7002",name:"Toronto Stockyards",city:"Toronto, ON",c:"CA",lat:43.6667,lng:-79.4720},
+ {id:"ca-7003",name:"North York",city:"Toronto, ON",c:"CA",lat:43.7615,lng:-79.4111},
+ {id:"ca-7004",name:"Scarborough",city:"Toronto, ON",c:"CA",lat:43.7764,lng:-79.2318},
+ {id:"ca-7005",name:"Mississauga",city:"Mississauga, ON",c:"CA",lat:43.5937,lng:-79.6427},
+ {id:"ca-7006",name:"Vaughan",city:"Vaughan, ON",c:"CA",lat:43.7966,lng:-79.5310},
+ {id:"ca-7007",name:"Markham",city:"Markham, ON",c:"CA",lat:43.8561,lng:-79.3370},
+ {id:"ca-7008",name:"Ottawa South",city:"Ottawa, ON",c:"CA",lat:45.3460,lng:-75.7680},
+ {id:"ca-7009",name:"Montréal Marché Central",city:"Montréal, QC",c:"CA",lat:45.5450,lng:-73.6550},
+ {id:"ca-7010",name:"Calgary Shawnessy",city:"Calgary, AB",c:"CA",lat:50.9080,lng:-114.0650},
+ {id:"ca-7011",name:"Vancouver Grandview",city:"Vancouver, BC",c:"CA",lat:49.2620,lng:-123.0700},
+ {id:"us-1201",name:"Buffalo Elmwood",city:"Buffalo, NY",c:"US",lat:42.9530,lng:-78.8750},
+ {id:"us-0914",name:"Clinton",city:"Clinton, NJ",c:"US",lat:40.6390,lng:-74.9100},
+ {id:"us-6177",name:"Manhattan 23rd St",city:"New York, NY",c:"US",lat:40.7420,lng:-73.9920},
+ {id:"us-1950",name:"Chicago Lincoln Park",city:"Chicago, IL",c:"US",lat:41.9180,lng:-87.6530},
+ {id:"us-0601",name:"Los Angeles Sunset",city:"Los Angeles, CA",c:"US",lat:34.0970,lng:-118.3290}];
+// kind: bb baseboard, qr quarter round, floor (ft = flooring type), ul underlay. unit: piece (len ft) | box (cov sq ft) | sqft
+const HD_CAT=[
+ {pid:"b1",kind:"bb",size:"3-1/4\" × 8 ft",title:"Primed MDF Colonial Baseboard 5/8 in. x 3-1/4 in.",brand:"Alexandria Moulding",model:"0Z5163-40096C1",unit:"piece",len:8,ca:9.48,mat:"Primed MDF",prof:"colonial"},
+ {pid:"b2",kind:"bb",size:"4-1/4\" × 12 ft",title:"Primed MDF Modern Baseboard 1/2 in. x 4-1/4 in.",brand:"Alexandria Moulding",model:"0Z1E8-20144C2",unit:"piece",len:12,ca:16.98,mat:"Primed MDF",prof:"modern"},
+ {pid:"b3",kind:"bb",size:"5-1/2\" × 16 ft",title:"Primed MDF Square Edge Baseboard 1/2 in. x 5-1/2 in.",brand:"Metrie",model:"93J9-16",unit:"piece",len:16,ca:29.98,mat:"Primed MDF",prof:"square"},
+ {pid:"b4",kind:"bb",size:"3-1/2\" × 8 ft",title:"Finger-Joint Pine Colonial Baseboard 9/16 in. x 3-1/2 in.",brand:"Alexandria Moulding",model:"0W1163-93096C1",unit:"piece",len:8,ca:13.47,mat:"Pine (paint grade)",prof:"colonial"},
+ {pid:"b5",kind:"bb",size:"3-1/4\" × 8 ft",title:"Red Oak Colonial Baseboard 1/2 in. x 3-1/4 in.",brand:"Alexandria Moulding",model:"0Z1E4-70096C1",unit:"piece",len:8,ca:28.76,mat:"Red oak (stain grade)",prof:"colonial",wood:1},
+ {pid:"b6",kind:"bb",size:"3-1/4\" × 16 ft",title:"White PVC Baseboard 5/8 in. x 3-1/4 in. (moisture proof)",brand:"Royal Building Products",model:"PVC163-16",unit:"piece",len:16,ca:34.98,mat:"Cellular PVC",prof:"colonial"},
+ {pid:"q1",kind:"qr",size:"11/16\" × 8 ft",title:"Primed MDF Quarter Round 11/16 in. x 11/16 in.",brand:"Alexandria Moulding",model:"0Z0105-40096C1",unit:"piece",len:8,ca:4.28,mat:"Primed MDF",prof:"qr"},
+ {pid:"q2",kind:"qr",size:"3/4\" × 12 ft",title:"Pine Quarter Round 3/4 in. x 3/4 in.",brand:"Metrie",model:"105-12",unit:"piece",len:12,ca:9.98,mat:"Pine",prof:"qr",wood:1},
+ {pid:"q3",kind:"qr",size:"3/4\" × 16 ft",title:"White PVC Quarter Round 3/4 in.",brand:"Royal Building Products",model:"PVCQR-16",unit:"piece",len:16,ca:14.97,mat:"Cellular PVC",prof:"qr"},
+ {pid:"l1",kind:"floor",ft:"Laminate",size:"12 mm · 18.38 sq ft/box",title:"12 mm Laminate Flooring, Natural Oak, 7.6 in. wide",brand:"Home Decorators Collection",model:"HDCL12-OAK",unit:"box",cov:18.38,ca:47.60,mat:"Laminate, AC4",col:"#c49a6c"},
+ {pid:"l2",kind:"floor",ft:"Laminate",size:"8 mm · 21.33 sq ft/box",title:"8 mm Laminate Flooring, Grey Ash, 7.5 in. wide",brand:"TrafficMaster",model:"TML8-GA",unit:"box",cov:21.33,ca:38.18,mat:"Laminate, AC3",col:"#a09a92"},
+ {pid:"v1",kind:"floor",ft:"Vinyl plank",size:"6 mm · 20.06 sq ft/box",title:"Waterproof Luxury Vinyl Plank 8.7 in. x 47.6 in., Sterling Oak",brand:"Lifeproof",model:"I966106L",unit:"box",cov:20.06,ca:59.98,mat:"Rigid core vinyl",col:"#b8a58a"},
+ {pid:"v2",kind:"floor",ft:"Vinyl plank",size:"5 mm · 23.64 sq ft/box",title:"SPC Click Vinyl Plank 7 in. x 48 in., Coastal Grey",brand:"Home Decorators Collection",model:"VSPC5-CG",unit:"box",cov:23.64,ca:54.20,mat:"SPC vinyl",col:"#9c9890"},
+ {pid:"e1",kind:"floor",ft:"Engineered hardwood",size:"1/2\" × 7.5\" · 22.9 sq ft/box",title:"Engineered Hickory Hardwood 1/2 in. x 7.5 in.",brand:"Home Decorators Collection",model:"HDEH-75",unit:"box",cov:22.9,ca:137.21,mat:"Engineered hickory",col:"#a8743f"},
+ {pid:"h1",kind:"floor",ft:"Solid hardwood",size:"3/4\" × 3-1/4\" · 20 sq ft/box",title:"Solid Red Oak Hardwood 3/4 in. x 3-1/4 in., Natural",brand:"Bruce",model:"C5010",unit:"box",cov:20,ca:119.80,mat:"Solid red oak",col:"#b07a48"},
+ {pid:"t1",kind:"floor",ft:"Tile",size:"12\" × 24\" · 15.5 sq ft/box",title:"Porcelain Floor Tile 12 in. x 24 in., Matte Grey",brand:"MARAZZI",model:"MZ1224-GR",unit:"box",cov:15.5,ca:34.10,mat:"Porcelain",col:"#b9bcc0",tile:[2,1]},
+ {pid:"t4",kind:"floor",ft:"Tile",size:"12\" × 12\" · 11.6 sq ft/box",title:"Ceramic Floor Tile 12 in. x 12 in., Beige",brand:"Daltile",model:"DT1212-BG",unit:"box",cov:11.6,ca:19.70,mat:"Ceramic",col:"#d8cbb2",tile:[1,1]},
+ {pid:"t2",kind:"floor",ft:"Large format tile",size:"24\" × 48\" · 15.5 sq ft/box",title:"Porcelain Large Format Tile 24 in. x 48 in., Matte White Marble",brand:"MARAZZI",model:"MZ2448-WM",unit:"box",cov:15.5,ca:68.20,mat:"Porcelain, rectified",col:"#e6e4e0",tile:[2,1]},
+ {pid:"t3",kind:"floor",ft:"Large format tile",size:"32\" × 32\" · 14.2 sq ft/box",title:"Polished Porcelain Large Format Tile 32 in. x 32 in., Graphite",brand:"Daltile",model:"DT3232-GP",unit:"box",cov:14.2,ca:63.90,mat:"Polished porcelain",col:"#6f7174",tile:[1,1]},
+ {pid:"c1",kind:"floor",ft:"Carpet",size:"12 ft wide · per sq ft",title:"Berber Carpet, Sandstone, 12 ft wide (cut to length)",brand:"TrafficMaster",model:"TM-BER-SS",unit:"sqft",ca:2.49,mat:"Olefin berber",col:"#c8b89c"},
+ {pid:"c2",kind:"floor",ft:"Carpet",size:"12 ft wide · per sq ft",title:"Plush Carpet, Soft Grey, 12 ft wide (cut to length)",brand:"Home Decorators Collection",model:"HDC-PL-SG",unit:"sqft",ca:3.29,mat:"Nylon plush",col:"#a7a9ad"},
+ {pid:"c3",kind:"floor",ft:"Carpet",size:"12 ft wide · per sq ft",title:"Textured Carpet, Wheat, 12 ft wide (cut to length)",brand:"TrafficMaster",model:"TM-TX-WH",unit:"sqft",ca:1.89,mat:"Polyester textured",col:"#d6c49e"},
+ {pid:"r1",kind:"floor",ft:"Refinish (sand & varnish)",size:"Water-based · 3.78 L (450 sq ft)",title:"Water-Based Floor Finish, Satin, 3.78 L",brand:"Varathane",model:"VAR-WB-SAT",unit:"box",cov:450,ca:89.97,mat:"Polyurethane finish",col:"#c08a52"},
+ {pid:"u1",kind:"ul",size:"2 mm · 100 sq ft roll",title:"3-in-1 Underlay with Vapour Barrier, 2 mm, 100 sq ft",brand:"QEP",model:"72000Q",unit:"box",cov:100,ca:39.98,mat:"Foam with film",col:"#5f8db0"},
+ {pid:"u2",kind:"ul",size:"6 mm · 100 sq ft roll",title:"Cork Underlay 6 mm, 100 sq ft roll",brand:"QEP",model:"72006Q",unit:"box",cov:100,ca:79.00,mat:"Cork",col:"#b48a5a"}];
+const hdKindName={bb:"Baseboard",qr:"Quarter round",ul:"Underlay"};
+const hdSlotName=s=>s.startsWith("floor:")?lab(s.slice(6)):hdKindName[s];
+const hdProd=pid=>HD_CAT.find(p=>p.pid===pid);
+const hdStore=()=>HD_STORES.find(s=>s.id===S.hdStore);
+const hdCountry=()=>(hdStore()||{c:"CA"}).c;
+const hdBase=p=>hdCountry()==="US"?Math.round(p.ca*0.76*100)/100:p.ca;
+const hdCur=()=>hdCountry()==="US"?"USD":"CAD";
+const hdMoney=v=>v.toLocaleString(hdCur()==="USD"?"en-US":"en-CA",{style:"currency",currency:hdCur()});
+const hdHash=s=>{let h=7;for(const c of s)h=(h*31+c.charCodeAt(0))>>>0;return h};
+const hdStock=p=>{if(!S.hdStore)return null;const n=hdHash(p.pid+S.hdStore)%41;return n<6?0:n};
+// The last price the data service gave us, and when. Kept even if the service is down.
+function hdCached(p){S.hdCache=S.hdCache||{};let c=S.hdCache[p.pid+":"+hdCountry()];
+  if(!c){c={price:hdBase(p),at:Date.now()};S.hdCache[p.pid+":"+hdCountry()]=c}return c}
+function hdRefresh(silent){S.hdCache=S.hdCache||{};
+  if(S.hdDown){if(!silent)toast("Home Depot data didn't answer. Using the last saved prices.");return false}
+  for(const p of HD_CAT){const base=hdBase(p),wob=((hdHash(p.pid+Math.floor(Date.now()/36e5))%9)-4)/100;S.hdCache[p.pid+":"+hdCountry()]={price:Math.round(base*(1+wob)*100)/100,at:Date.now()}}
+  S.hdChecked=Date.now();save();if(!silent)toast("Prices checked with Home Depot just now");return true}
+// Price of a picked product for this job. Locked once the quote has been sent.
+function hdPrice(j,slot){const pick=(j.hd||{})[slot];if(!pick)return null;const p=hdProd(pick.pid);if(!p)return null;
+  if(pick.lock!=null)return{price:pick.lock,at:pick.lockAt,locked:true,p,pick};
+  const c=hdCached(p);return{price:c.price,at:c.at,locked:false,p,pick}}
+function hdLockIfSent(j){if(j.status==="Draft"||!j.hd)return;for(const slot in j.hd){const x=j.hd[slot];if(x.lock==null){const p=hdProd(x.pid);if(!p)continue;const c=hdCached(p);x.lock=c.price;x.lockAt=c.at;x.lockedOn=Date.now()}}}
+// Rates with the picked Home Depot products put in.
+function hdR(j,R){if(!j.hd||!Object.keys(j.hd).length)return R;hdLockIfSent(j);const X=JSON.parse(JSON.stringify(R));
+  for(const slot in j.hd){const h=hdPrice(j,slot);if(!h)continue;const p=h.p,inst=h.pick.install;
+    if(slot.startsWith("floor:")){const t=slot.slice(6),f=X.floors[t];if(!f)continue;
+      f.material=p.unit==="box"?h.price/p.cov:h.price;f.box=p.unit==="box"&&t!==REF?p.cov:0;if(inst!=null&&inst!=="")f.install=+inst}
+    else if(slot==="bb"){X.bbMat=h.price/p.len;X._bbStock=[p.len];if(inst!=null&&inst!=="")X.bbInstall=+inst}
+    else if(slot==="qr"){X.qrMat=h.price/p.len;X._qrStock=[p.len];if(inst!=null&&inst!=="")X.qr=+inst}
+    else if(slot==="ul"){X.underlay=h.price/p.cov}}
+  return X}
+const hdTrim=(R,k)=>R["_"+k+"Stock"]?{...R,stock:R["_"+k+"Stock"]}:R;
+function hdMats(j,mat){if(!j.hd)return;for(const slot in j.hd){const h=hdPrice(j,slot);if(!h)continue;const p=h.p;
+  mat(`Home Depot · ${hdSlotName(slot)}`,`${p.title}\n${p.brand} · Model ${p.model} · ${hdMoney(h.price)}${p.unit==="piece"?" each":p.unit==="box"?" per "+(p.kind==="ul"?"roll":"box"):" per sq ft"}${h.locked?" (locked when sent)":" · price from "+fdate(h.at)}${S.hdStore?"\nStore: Home Depot "+hdStore().name:""}`)}}
+// Which material slots this job needs.
+function hdSlots(j){const out=[];const types=[...new Set(j.rooms.filter(r=>+r.sqft>0&&r.floor!==NONE).map(r=>r.floor))];
+  for(const t of FT)if(types.includes(t))out.push("floor:"+t);
+  if(j.rooms.some(r=>r.newBB&&bb(r)>0))out.push("bb");if(j.rooms.some(r=>r.qr&&bb(r)>0))out.push("qr");
+  if(j.supply&&types.some(t=>t==="Laminate"||t==="Engineered hardwood"))out.push("ul");return out}
+function hdSvg(p,big){const w=big?320:64,h=big?220:64,c=p.col||"#e9e4da";
+  let g="";if(p.kind==="bb"||p.kind==="qr"){const fill=p.wood?"#c08a52":"#f4f1ea";
+    const prof=p.prof==="qr"?`M14 52 L14 16 A36 36 0 0 1 50 52 Z`:p.prof==="square"?`M18 8 L34 8 L34 56 L18 56 Z`:p.prof==="modern"?`M18 8 L28 8 L28 14 L34 20 L34 56 L18 56 Z`:`M18 6 C30 6 26 16 34 20 L34 56 L18 56 Z`;
+    g=`<rect width="64" height="64" fill="#eef1f4"/><path d="${prof}" fill="${fill}" stroke="#8a8f96" stroke-width="1.5"/><path d="M4 58 H60" stroke="#c9ced4" stroke-width="2"/>`}
+  else if(p.tile){const [a,b]=p.tile;let r="";for(let y=0;y<4;y++)for(let x=0;x<4;x++)r+=`<rect x="${4+x*14*a/a}" y="${4+y*14*b/a}" width="${13*a/a}" height="${13*b/a}" fill="${c}" stroke="#ffffff" stroke-width="1"/>`;g=`<rect width="64" height="64" fill="#d7dade"/>${r}`}
+  else if(p.kind==="ul"){g=`<rect width="64" height="64" fill="#eef1f4"/><ellipse cx="22" cy="32" rx="12" ry="22" fill="${c}"/><rect x="22" y="10" width="34" height="44" fill="${c}"/><ellipse cx="22" cy="32" rx="6" ry="11" fill="#2b3a46" opacity=".35"/>`}
+  else if(p.unit==="sqft"){g=`<rect width="64" height="64" fill="${c}"/>${Array.from({length:8},(_,i)=>`<path d="M0 ${6+i*8} Q16 ${2+i*8} 32 ${6+i*8} T64 ${6+i*8}" stroke="#00000022" fill="none"/>`).join("")}`}
+  else{g=`<rect width="64" height="64" fill="${c}"/>${[0,1,2,3,4].map(i=>`<rect x="${i%2?-10:2}" y="${2+i*12.4}" width="40" height="11" fill="#ffffff14" stroke="#0000002a"/><rect x="${i%2?32:44}" y="${2+i*12.4}" width="40" height="11" fill="#00000010" stroke="#0000002a"/>`).join("")}`}
+  return `<svg viewBox="0 0 64 64" width="${big?"100%":w}" height="${big?h:h}" preserveAspectRatio="xMidYMid slice" style="display:block;border-radius:${big?12:8}px" aria-hidden="true">${g}</svg>`}
+const hdKm=(a,b)=>{const R=6371,t=x=>x*Math.PI/180,dLat=t(b.lat-a.lat),dLng=t(b.lng-a.lng);const s=Math.sin(dLat/2)**2+Math.cos(t(a.lat))*Math.cos(t(b.lat))*Math.sin(dLng/2)**2;return 2*R*Math.asin(Math.sqrt(s))};
+// Options step section
+function hdSection(j){const slots=hdSlots(j),st=hdStore();
+  const rows=slots.map(slot=>{const h=hdPrice(j,slot);return `<button class="btnrow hdrow" data-hd="pick" data-slot="${esc(slot)}">${h?`<span class="hdthumb">${hdSvg(h.p)}</span>`:`<span class="hdthumb hdempty">＋</span>`}<span class="l"><b>${esc(hdSlotName(slot))}</b><small>${h?esc(h.p.size)+" · "+esc(h.p.brand):"Choose a Home Depot product"}</small>${h?`<small>${hdMoney(h.price)} ${h.p.unit==="piece"?"each":h.p.unit==="box"?"per "+(h.p.kind==="ul"?"roll":"box"):"per sq ft"} · ${h.locked?"🔒 locked when sent":"price from "+fdate(h.at)}</small>`:""}</span><span>›</span></button>`}).join("");
+  return `<div class="sec"><h3>Home Depot materials</h3><div class="list"><button class="btnrow" data-hd="store">📍 ${st?`Home Depot ${esc(st.name)} <small style="color:var(--sub)">· ${esc(st.city)} · change</small>`:"Choose your Home Depot store ›"}</button>
+  ${slots.length?rows:`<div class="row"><span class="l" style="color:var(--sub)">Pick a flooring type in a room, or turn on New baseboard or Quarter round, and its Home Depot product can be chosen here.</span></div>`}
+  ${slots.length?`<button class="btnrow" data-hd="refresh" style="color:var(--sub)">↻ Check Home Depot prices now${S.hdChecked?` <small>(last ${fdate(S.hdChecked)} ${new Date(S.hdChecked).toLocaleTimeString("en-CA",{hour:"numeric",minute:"2-digit"})})</small>`:""}</button>`:""}</div>
+  <p class="note">${j.status==="Draft"?"While this is a draft, material prices follow Home Depot and the quote total updates. Once it's sent, the prices lock and never change.":"This "+j.kind.toLowerCase()+" has been sent, so its Home Depot prices are locked."} If Home Depot data can't be reached, the last saved price is used. Preview: sample products and prices.</p></div>`}
+// Product list for one slot
+let hdQ="",hdHideOut=false;
+function hdList(slot){const j=job(),kind=slot.startsWith("floor:")?"floor":slot,ft=slot.startsWith("floor:")?slot.slice(6):null,st=hdStore(),q=hdQ.toLowerCase();
+  let items=HD_CAT.filter(p=>p.kind===kind&&(!ft||p.ft===ft)).filter(p=>!q||(p.title+" "+p.size+" "+p.brand).toLowerCase().includes(q));
+  if(hdHideOut&&st)items=items.filter(p=>hdStock(p)>0);
+  const cur=(j.hd||{})[slot];
+  return `<header><button class="back" data-act="close">Close</button><h1 style="font-size:18px;text-align:center">${esc(hdSlotName(slot))}</h1><span style="width:56px"></span></header>
+  <div class="sec"><div class="list"><button class="btnrow" data-hd="store" data-back="${esc(slot)}">📍 ${st?`Home Depot ${esc(st.name)} <small style="color:var(--sub)">· change</small>`:"Choose your store to see stock ›"}</button>
+  <label class="row"><input type="search" class="hdsearch" placeholder="🔍 Search ${esc(hdSlotName(slot).toLowerCase())}" data-hdq="${esc(slot)}" value="${esc(hdQ)}"></label>
+  ${st?`<label class="row"><span class="l">Hide out of stock</span><input type="checkbox" class="sw" data-hdhide="${esc(slot)}" ${hdHideOut?"checked":""}></label>`:""}</div></div>
+  <div class="sec"><div class="list">${items.length?items.map(p=>{const s=hdStock(p),c=hdCached(p);return `<button class="btnrow hdprod" data-hd="detail" data-slot="${esc(slot)}" data-pid="${p.pid}"><span class="hdthumb">${hdSvg(p)}</span><span class="l"><b class="hdsize">${esc(p.size)}</b><small>${esc(p.title)}</small><small><b style="color:var(--ink)">${hdMoney(c.price)}</b> ${p.unit==="piece"?"each":p.unit==="box"?"per "+(p.kind==="ul"?"roll":"box"):"per sq ft"}${s===null?"":s>0?` · <span style="color:var(--ok)">${s} in stock</span>`:` · <span style="color:#d33">Out of stock</span>`}</small></span>${cur&&cur.pid===p.pid?`<span style="color:var(--ok);font-weight:700">✓</span>`:"<span>›</span>"}</button>`}).join(""):`<div class="empty">Nothing matches.</div>`}</div></div>
+  ${cur?`<button class="big" style="background:var(--card);color:var(--ink)" data-hd="clear" data-slot="${esc(slot)}">Don't use a Home Depot product</button>`:""}<p class="note">Preview: sample products and prices. Live Home Depot (Canada and US) products, pictures, prices and stock once the data service is connected.</p>`}
+function hdDetail(slot,pid){const p=hdProd(pid),s=hdStock(p),c=hdCached(p),st=hdStore(),j=job(),cur=(j.hd||{})[slot],per=p.unit==="piece"?"each":p.unit==="box"?"per "+(p.kind==="ul"?"roll":"box"):"per sq ft";
+  const unitNote=p.unit==="piece"?`${n0(p.len)} ft long · ${hdMoney(c.price/p.len)} per linear ft`:p.unit==="box"?`${n0(p.cov,2)} sq ft per ${p.kind==="ul"?"roll":"box"} · ${hdMoney(c.price/p.cov)} per sq ft`:"";
+  const instLab=p.kind==="bb"||p.kind==="qr"?"$/LF":"$/sq ft",inst=cur&&cur.pid===pid&&cur.install!=null?cur.install:"";
+  return `<header><button class="back" data-hd="pick" data-slot="${esc(slot)}">‹ Back</button><h1 style="font-size:18px;text-align:center">Product</h1><span style="width:56px"></span></header>
+  <div style="margin:12px 16px">${hdSvg(p,1)}</div>
+  <div class="sec" style="margin-top:8px"><div class="mono" style="color:var(--sub);font:600 12px system-ui">${esc(p.brand)} · Model ${esc(p.model)}</div><h2 style="font-size:20px;margin:4px 0 6px">${esc(p.title)}</h2>
+  <div style="font-size:28px;font-weight:800">${hdMoney(c.price)} <span style="font-size:15px;font-weight:500;color:var(--sub)">${per}</span></div><div style="color:var(--sub);font-size:14px">${[unitNote,"price from "+fdate(c.at)].filter(Boolean).join(" · ")}</div>
+  <div style="margin-top:8px;font-weight:600">${st?(s>0?`<span style="color:var(--ok)">✓ ${s} in stock</span> at Home Depot ${esc(st.name)}`:`<span style="color:#d33">Out of stock</span> at Home Depot ${esc(st.name)}`):"Choose a store to see stock"}</div></div>
+  <div class="sec"><h3>Details</h3><div class="list"><div class="row"><span class="l">Size</span><b>${esc(p.size)}</b></div><div class="row"><span class="l">Material</span><b>${esc(p.mat)}</b></div><div class="row"><span class="l">Brand</span><b>${esc(p.brand)}</b></div><div class="row"><span class="l">Model #</span><b>${esc(p.model)}</b></div></div></div>
+  <div class="sec"><h3>Install price for this product (optional)</h3><div class="list"><label class="row"><span class="l">Install</span><input class="num" inputmode="decimal" placeholder="${esc(String(p.kind==="bb"?S.rates.bbInstall:p.kind==="qr"?S.rates.qr:p.kind==="ul"?"—":(S.rates.floors[p.ft]||{}).install))}" data-hdinst value="${esc(inst)}"><span class="u">${instLab}</span></label></div><p class="note">Leave empty to use your usual install price. Use it when this material takes longer, like oak versus MDF.</p></div>
+  <button class="big" data-hd="use" data-slot="${esc(slot)}" data-pid="${p.pid}">Use this product</button>`}
+function hdStoreView(back){const here=S.hdHere,list=[...HD_STORES].map(s=>({...s,km:here?hdKm(here,s):null}));if(here)list.sort((a,b)=>a.km-b.km);
+  const row=s=>`<button class="btnrow hdrow" data-hd="setstore" data-store="${s.id}" ${back?`data-back="${esc(back)}"`:""}><span class="l"><b>Home Depot ${esc(s.name)}</b><small>${esc(s.city)} · ${s.c==="CA"?"Canada":"United States"}${s.km!=null?" · "+(s.c==="US"?n0(s.km*0.621,0)+" mi":n0(s.km,0)+" km"):""}</small></span>${S.hdStore===s.id?`<span style="color:var(--ok);font-weight:700">✓</span>`:""}</button>`;
+  return `<header><button class="back" ${back?`data-hd="pick" data-slot="${esc(back)}"`:'data-act="close"'}>${back?"‹ Back":"Close"}</button><h1 style="font-size:18px;text-align:center">Your Home Depot</h1><span style="width:56px"></span></header>
+  <div class="sec"><div class="list"><button class="btnrow" data-hd="gps" ${back?`data-back="${esc(back)}"`:""} style="font-weight:700">📍 Use my location (closest store)</button></div><p class="note">Works in Canada and the United States. Your store stays chosen until you change it, and stock is shown for that store.</p></div>
+  ${here?`<div class="sec"><h3>Closest to you</h3><div class="list">${list.slice(0,5).map(row).join("")}</div></div>`:""}
+  ${["CA","US"].map(c=>`<div class="sec"><h3>${c==="CA"?"Canada":"United States"}</h3><div class="list">${list.filter(s=>s.c===c).map(row).join("")}</div></div>`).join("")}
+  <p class="note">Preview: a sample of stores. The live app lists every Home Depot in Canada and the US.</p>`}
+document.addEventListener("click",e=>{const t=e.target.closest("[data-hd]");if(!t)return;e.stopImmediatePropagation();e.preventDefault();
+  const a=t.dataset.hd,j=job(),slot=t.dataset.slot;
+  if(a==="pick"){hdQ="";openSheet(hdList(slot));return}
+  if(a==="detail"){openSheet(hdDetail(slot,t.dataset.pid));return}
+  if(a==="use"){const inst=document.querySelector("[data-hdinst]");j.hd=j.hd||{};if(j.status!=="Draft"){toast("This "+j.kind.toLowerCase()+" was sent, so its materials are locked.");return}
+    j.hd[slot]={pid:t.dataset.pid,install:inst&&inst.value.trim()!==""?+inst.value:null};save();closeSheet();render();toast(`${hdSlotName(slot)}: ${hdProd(t.dataset.pid).size} added`);return}
+  if(a==="clear"){if(j.status!=="Draft"){toast("Sent, so locked.");return}delete j.hd[slot];save();closeSheet();render();return}
+  if(a==="store"){openSheet(hdStoreView(t.dataset.back||""));return}
+  if(a==="setstore"){S.hdStore=t.dataset.store;save();toast("Your store: Home Depot "+hdStore().name);if(t.dataset.back)openSheet(hdList(t.dataset.back));else{closeSheet();render()}return}
+  if(a==="gps"){const back=t.dataset.back||"";if(!navigator.geolocation){toast("Location isn't available here. Pick a store from the list.");return}
+    toast("Finding the closest Home Depot…");
+    navigator.geolocation.getCurrentPosition(pos=>{S.hdHere={lat:pos.coords.latitude,lng:pos.coords.longitude};const best=[...HD_STORES].sort((a,b)=>hdKm(S.hdHere,a)-hdKm(S.hdHere,b))[0];S.hdStore=best.id;save();toast("Closest: Home Depot "+best.name);openSheet(hdStoreView(back))},
+      ()=>toast("Location was blocked. Pick your store from the list."),{timeout:10000,maximumAge:6e5});return}
+  if(a==="refresh"){hdRefresh();render();return}
+  if(a==="down"){S.hdDown=!S.hdDown;save();render();toast(S.hdDown?"Home Depot data is now 'down'. Quotes keep the last saved prices.":"Home Depot data is back");return}
+},true);
+document.addEventListener("input",e=>{const t=e.target;if(t.dataset.hdq!==undefined){hdQ=t.value;const pos=t.selectionStart;openSheet(hdList(t.dataset.hdq));const n=document.querySelector("[data-hdq]");if(n){n.focus();n.setSelectionRange(pos,pos)}}},true);
+document.addEventListener("change",e=>{const t=e.target;if(t.dataset.hdhide!==undefined){e.stopImmediatePropagation();hdHideOut=t.checked;openSheet(hdList(t.dataset.hdhide))}},true);
+
+const toast=m=>{const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("show"),2400)};
+const newRoom=(name,floor)=>({id:uid(),name,floor,len:0,wid:0,sqft:0,perim:0,frames:0,open:0,trans:0,closets:0,steps:0,top:false,risers:false,remove:false,level:false,newBB:false,qr:false});
+const xwSum=r=>(r.xw||[]).reduce((t,v)=>t+Math.max(0,+v||0),0);
+const earlierJobs=j=>{const n=(j.cust.name||"").trim().toLowerCase();return n?S.jobs.filter(x=>x.id!==j.id&&x.kind==="Estimate"&&(x.cust.name||"").trim().toLowerCase()===n&&x.created<j.created).length:0};
+const lab=t=>t===NONE?"None":t==="Tile"?"Small format tile":t;
+const bb=r=>Math.max(0,r.perim-r.open)+xwSum(r);
+const rfor=j=>j&&j.rates?{...j.rates,rem:S.rates.rem,biz:S.rates.biz,taxName:S.rates.taxName,taxPct:S.rates.taxPct,valid:S.rates.valid}:S.rates;
+
+function wallRuns(r,R){
+  let w;
+  const xw=(r.xw||[]).map(v=>+v||0);
+  if(r.walls&&r.walls.length)w=[...r.walls];else if(r.len>0&&r.wid>0)w=[r.len,r.wid,r.len,r.wid];else if(r.perim>0)w=Array(4).fill(r.perim/4);else return xw.filter(v=>v>.05);
+  if(r.open>0){const k=Math.max(r.frames,Math.ceil(r.open/Math.max(R.door,.1)),1),dw=r.open/k,ord=w.map((v,i)=>i).sort((a,b)=>w[b]-w[a]);
+    for(let n=0;n<k;n++){const i=ord[n%ord.length];w[i]=Math.max(0,w[i]-dw)}}
+  return w.concat(xw).filter(v=>v>.05);
+}
+function trimPlan(rooms,R){
+  const st=[...(R.stock||[])].filter(v=>v>0).sort((a,b)=>a-b),P={inst:0,pcs:{},walls:{},buy:0,txt:""};
+  if(!st.length)return P;const top=st.at(-1),allow=+R.cut||0,E=1e-6,boards=[],pieces=[];
+  // 1. cut each wall into pieces (long walls get full-length boards + one remainder piece)
+  for(const r of rooms)for(const run of wallRuns(r,R)){
+    P.inst+=run;const wall=`${r.name} ${n0(run,1)} ft wall`;let need=run<=top+E?Math.min(run+allow,top):run+allow;
+    const parts=need>top+E?Math.ceil(need/top-E):1;let part=1;const lab=()=>parts>1?`${wall} (part ${part} of ${parts})`:wall;
+    while(need>top+E){boards.push({len:top,items:[lab()]});need-=top;part++}
+    pieces.push({need,lab:lab()})}
+  // 2. pack pieces onto boards, longest first, into the board that leaves the least leftover
+  const open=[];
+  for(const p of pieces.sort((a,b)=>b.need-a.need)){
+    let best=null;for(const b of open){const left=top-b.used-p.need;if(left>=-E&&(!best||left<top-best.used-p.need))best=b}
+    if(best){best.used+=p.need;best.items.push(p.lab)}else open.push({used:p.need,items:[p.lab]})}
+  // 3. each board becomes the shortest stock length that covers it
+  for(const b of open)boards.push({len:st.find(v=>v>=b.used-E)??top,items:b.items});
+  for(const b of boards){P.pcs[b.len]=(P.pcs[b.len]||0)+1;(P.walls[b.len]||(P.walls[b.len]=[])).push(b.items.join(" + "))}
+  P.buy=Object.entries(P.pcs).reduce((s,[k,v])=>s+k*v,0);
+  P.txt=Object.keys(P.pcs).map(Number).sort((a,b)=>b-a).map(k=>`${P.pcs[k]} × ${k} ft`).join(", ");
+  return P;
+}
+function trimMats(t,P,mat,rooms,R){
+  const tidy=a=>{const c=new Map();a.forEach(x=>c.set(x,(c.get(x)||0)+1));return [...c].map(([x,n])=>n>1?`${n} × ${x}`:x).join(" · ")};
+  const lines=[`${n0(P.inst,1)} LF installed · ${n0(P.buy)} LF to buy · waste about ${n0(Math.max(0,P.buy-P.inst),1)} LF`];
+  for(const L of Object.keys(P.walls).map(Number).sort((a,b)=>b-a))lines.push(`${L} ft boards: ${tidy(P.walls[L])}`);
+  const sizes=rooms.map(r=>[r.name,wallRuns(r,R)]).filter(x=>x[1].length).map(([n,w])=>`${n} ${w.map(v=>n0(v,1)).join(", ")} ft`);
+  if(sizes.length)lines.push("Wall sizes: "+sizes.join(" · "));
+  mat(`${t.toUpperCase()}: BUY ${P.txt.toUpperCase()}`,lines.join("\n"));
+}
+
+const DAY=864e5;
+const remOn=j=>j.kind==="Invoice"&&(j.remOn??S.rates.rem.on);
+const remDays=j=>j.remDays??S.rates.rem.days;
+const remSent=j=>(j.remLog||[]).filter(e=>e.sent).length;
+function remDue(j){if(!remOn(j)||j.status!=="Sent"||!j.sentDate||remSent(j)>=S.rates.rem.max)return null;const log=j.remLog||[];return (log.length?log.at(-1).date:j.sentDate)+remDays(j)*DAY}
+const isDue=j=>{if(j.archived)return false;const d=remDue(j);return d!==null&&d<=Date.now()};
+function fillRem(t,j){const q=quote(j),R=S.rates,first=(j.cust.name||"").split(" ")[0]||"there";
+  const v={"{name}":first,"{number}":j.no,"{total}":money(q.total),"{date}":new Date(j.sentDate||j.created).toLocaleDateString("en-CA",{month:"short",day:"numeric",year:"numeric"}),"{days}":Math.floor((Date.now()-(j.sentDate||j.created))/DAY),"{business}":R.biz.name||"your business","{phone}":R.biz.phone||"(your phone)"};
+  return t.replace(/\{(name|number|total|date|days|business|phone)\}/g,m=>v[m])}
+const fdate=t=>new Date(t).toLocaleDateString("en-CA",{month:"short",day:"numeric"});
+
+function quote(j){
+  const R=hdR(j,rfor(j)),m={sqft:0,perim:0,bb:0,newBB:0,qr:0,frames:0,trans:0,closets:0,steps:0,risers:0,top:0},area={};let rem=0,lev=0;
+  for(const r of j.rooms){m.sqft+=+r.sqft;m.perim+=+r.perim;m.bb+=bb(r);if(r.newBB)m.newBB+=bb(r);if(r.qr)m.qr+=bb(r);m.frames+=r.frames;m.trans+=r.trans;m.closets+=r.closets;m.steps+=r.steps;
+    if(r.steps>0){if(r.risers)m.risers+=r.steps+1;if(r.top)m.top+=1}area[r.floor]=(area[r.floor]||0)+(+r.sqft);if(r.remove)rem+=+r.sqft;if(r.level)lev+=+r.sqft}
+  const L=[],M=[],MC=[],NP=[],cost=(t,d,a)=>{if(a>0)MC.push({t,d,a})},add=(t,d,a,k,q,r)=>{if(a>0)L.push({t,d,a,k,q,r})},mat=(t,q)=>M.push({t,q});
+  let ul=0;
+  const G=[];
+  for(const r of j.rooms){if(!(+r.sqft)||r.floor===NONE)continue;const f=R.floors[r.floor],ins=r.installRate??f.install,mt=r.materialRate??f.material,cu=r.installRate!=null||r.materialRate!=null;
+    const g=G.find(g=>g.t===r.floor&&g.ins===ins&&g.mt===mt&&g.cu===cu);if(g){g.a+=+r.sqft;g.n.push(r.name);g.ids.push(r.id)}else G.push({t:r.floor,ins,mt,cu,a:+r.sqft,n:[r.name],ids:[r.id]})}
+  for(const g of G){const f=R.floors[g.t],ww=g.a*(1+f.waste/100),lb=g.cu?" – "+g.n.join(", "):"";
+    cost(lab(g.t)+lb,`${n0(ww)} sq ft × ${money(g.mt)}`,ww*g.mt);
+    add((g.t===REF?"Sand & refinish floor":lab(g.t)+" installation")+lb,`${n0(g.a)} sq ft × ${money(g.ins)}`,g.a*g.ins,g.cu?`rooms:${g.ids}:installRate`:`J.floors.${g.t}.install`,`${n0(g.a)} sq ft`,g.ins);
+    if(j.supply)add((g.t===REF?"Finish, stain & sandpaper":lab(g.t)+" material")+lb,`${n0(ww)} sq ft incl. ${n0(f.waste)}% waste × ${money(g.mt)}`,ww*g.mt,g.cu?`rooms:${g.ids}:materialRate`:`J.floors.${g.t}.material`,`${n0(ww)} sq ft incl. waste`,g.mt)}
+  for(const t of FT){const a=area[t];if(!a)continue;const f=R.floors[t],ww=a*(1+f.waste/100);
+    mat(lab(t),t===REF?`Finish, stain & sandpaper for ${n0(a)} sq ft (check coverage on the can)`:f.box>0?`${Math.ceil(ww/f.box)} boxes (${n0(ww)} sq ft incl. ${n0(f.waste)}% waste, ${n0(f.box,1)} sq ft/box)`:`${n0(ww)} sq ft (${n0(ww/9,1)} sq yd) incl. waste`);
+    if(t==="Laminate"||t==="Engineered hardwood")ul+=a}
+  if(ul>0){if(j.supply)add("Underlay",`${n0(ul)} sq ft × ${money(R.underlay)}`,ul*R.underlay,"J.underlay",`${n0(ul)} sq ft`,R.underlay);mat("Underlay",`${n0(ul*1.05)} sq ft (incl. 5% overlap)`);cost("Underlay",`${n0(ul*1.05)} sq ft × ${money(R.underlay)}`,ul*1.05*R.underlay)}
+  add("Remove & dispose old flooring",`${n0(rem)} sq ft × ${money(R.removal)}`,rem*R.removal,"J.removal",`${n0(rem)} sq ft`,R.removal);
+  add("Floor levelling / prep",`${n0(lev)} sq ft × ${money(R.level)}`,lev*R.level,"J.level",`${n0(lev)} sq ft`,R.level);
+  if(m.newBB>0){const b=m.newBB,P=trimPlan(j.rooms.filter(r=>r.newBB),hdTrim(R,"bb"));add("Remove old baseboard",`${n0(b)} LF × ${money(R.bbRemove)}`,b*R.bbRemove,"J.bbRemove",`${n0(b)} LF`,R.bbRemove);add("Install baseboard",`${n0(b)} LF × ${money(R.bbInstall)}`,b*R.bbInstall,"J.bbInstall",`${n0(b)} LF`,R.bbInstall);
+    if(j.supply)add("Baseboard material",`${n0(P.buy)} LF (${P.txt}) × ${money(R.bbMat)}`,P.buy*R.bbMat,"J.bbMat",`${n0(P.buy)} LF`,R.bbMat);trimMats("Baseboard",P,mat,j.rooms.filter(r=>r.newBB),R);cost("Baseboard",`${n0(P.buy)} LF (${P.txt}) × ${money(R.bbMat)}`,P.buy*R.bbMat)}
+  if(m.qr>0){const P=trimPlan(j.rooms.filter(r=>r.qr),hdTrim(R,"qr"));add("Quarter round / shoe moulding",`${n0(m.qr)} LF × ${money(R.qr)}`,m.qr*R.qr,"J.qr",`${n0(m.qr)} LF`,R.qr);trimMats("Quarter round",P,mat,j.rooms.filter(r=>r.qr),R);cost("Quarter round",`${n0(P.buy)} LF (${P.txt}) × ${money(R.qrMat||0)}`,P.buy*(R.qrMat||0))}
+  add("Undercut door frames & casings",`${m.frames} × ${money(R.doorFrame)}`,m.frames*R.doorFrame,"J.doorFrame",`${m.frames}`,R.doorFrame);
+  add("Transitions / thresholds",`${m.trans} × ${money(R.transition)}`,m.trans*R.transition,"J.transition",`${m.trans}`,R.transition);if(m.trans){mat("Transition strips",m.trans);NP.push("transition strips")}
+  add("Closets",`${m.closets} × ${money(R.closet)}`,m.closets*R.closet,"J.closet",`${m.closets}`,R.closet);
+  add("Stair treads with nosing",`${m.steps} steps × ${money(R.stair)}`,m.steps*R.stair,"J.stair",`${m.steps} steps`,R.stair);
+  add("Stair risers",`${m.risers} × ${money(R.riser)}`,m.risers*R.riser,"J.riser",`${m.risers}`,R.riser);
+  add("Top-of-stairs landing nosing",`${m.top} × ${money(R.topNosing)}`,m.top*R.topNosing,"J.topNosing",`${m.top}`,R.topNosing);
+  if(m.steps){NP.push("stair nosings and risers");mat("Stair nosings",`${m.steps+m.top} (${m.steps} treads + ${m.top} top landing)`);if(m.risers)mat("Riser boards",m.risers)}
+  j.extras.forEach((e,i)=>{if(+e.a)L.push({t:e.t||"Extra",d:"",a:+e.a,k:"x:"+i,q:"",r:+e.a})});
+  let sub=L.reduce((s,l)=>s+l.a,0);
+  if(sub>0&&sub<R.minimum){L.push({t:"Minimum job charge",d:"Minimum "+money(R.minimum),a:R.minimum-sub});sub=R.minimum}
+  const disc=sub*(+j.disc||0)/100,repPct=j.rep?Math.min(100,Math.max(0,+(j.repPct??S.rates.repeatPct)||0)):0,rep=sub*repPct/100,tax=Math.max(0,sub-disc-rep)*R.taxPct/100;
+  if(lev>0)NP.push("levelling compound");
+  hdMats(j,mat);
+  const mcs=MC.reduce((s,c)=>s+c.a,0);
+  return{m,L,M,MC,NP,mcs,sub,disc,rep,repPct,tax,total:Math.max(0,sub-disc-rep)+tax};
+}
+
+const tiles=m=>`<div class="grid">
+<div class="tile"><span>Baseboard</span><b>${n0(m.bb)}<i>linear ft</i></b></div>
+${[["Floor area",n0(m.sqft),"sq ft"],["Perimeter",n0(m.perim),"ft"],["Door frames",m.frames,""],["Transitions",m.trans,""],["Stairs",m.steps,"steps"],["Top nosing",m.top,""]].map(([a,b,c])=>`<div class="tile"><span>${a}</span><b>${b}<i>${c}</i></b></div>`).join("")}</div>`;
+const statusCol={Draft:"#8e8e93",Sent:"#2f7de1",Accepted:"#2e9d4f",Declined:"#d64535",Paid:"#8a4fd0"};
+const badge=s=>`<span class="badge" style="background:${statusCol[s]}22;color:${statusCol[s]}">${s}</span>`;
+const sw=(k,on,lab)=>`<label class="row"><span class="l">${lab}</span><input type="checkbox" class="sw" data-k="${k}" ${on?"checked":""}></label>`;
+const stepper2=(k,v,lab)=>`<div class="row"><span class="l">${lab}</span><div class="step"><button data-dec2="${k}" aria-label="Less">−</button><b>${v}</b><button data-inc2="${k}" aria-label="More">+</button></div></div>`;
+const stepper=(k,v,lab)=>`<div class="row"><span class="l">${lab}</span><div class="step"><button data-dec="${k}" aria-label="Less">−</button><b>${v}</b><button data-inc="${k}" aria-label="More">+</button></div></div>`;
+const num=(k,v,lab,u)=>`<label class="row"><span class="l">${lab}</span><input class="num" inputmode="decimal" data-k="${k}" value="${esc(v)}"><span class="u">${u||""}</span></label>`;
+const txt=(k,v,lab,type="text")=>`<label class="row"><input type="${type}" placeholder="${lab}" data-k="${k}" value="${esc(v)}"></label>`;
+
+function render(){
+  const a=$("#app");setTimeout(()=>{if(fp&&$("#fpsvg"))initPlan();if(fp&&$("#fp3d"))init3d()},0);
+  if(tab==="jobs"&&cur&&job())a.innerHTML=fp?planView():prices?jobPricesView():roomIx!==null?roomView():jobView();
+  else if(tab==="jobs")a.innerHTML=listView();
+  else if(tab==="rates")a.innerHTML=ratesView();
+  else if(tab==="settings")a.innerHTML=settingsView();
+  else if(tab==="cabinet")a.innerHTML=cabinetView();
+  else a.innerHTML=proView();
+  $("#tabs").innerHTML=[["jobs","Jobs","M7 3h7l4 4v14H7z M14 3v4h4"],["cabinet","File cabinet","M5 3h14v18H5z M5 9h14 M5 15h14 M10 6h4 M10 12h4 M10 18h4"],["rates","Rates","M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M15 9.5c-.5-1-1.6-1.5-3-1.5c-1.7 0-3 .8-3 2s1.3 1.7 3 2s3 .8 3 2s-1.3 2-3 2c-1.4 0-2.6-.6-3-1.6 M12 6v2 M12 16v2"],["pro","Pro","M12 3l2.6 5.6l6 .7l-4.5 4.1l1.2 6L12 16.4L6.7 19.4l1.2-6L3.4 9.3l6-.7z"],["settings","Settings","M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6 M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3a1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5a1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8a1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1a1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5a1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"]]
+    .map(([k,l,p])=>`<button data-tab="${k}" class="${tab===k?"on":""}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"><path d="${p}"/></svg>${l}</button>`).join("");
+}
+
+const jobRow=j=>{const q=quote(j);return `<div class="row tap" data-open="${j.id}" data-txt="${esc([j.cust.name,j.cust.address,j.cust.phone,j.kind,"#"+j.no,j.no].join(" ").toLowerCase())}"><div class="l"><b>${esc(j.cust.name||"No customer yet")}</b><small>${j.kind} #${j.no} · ${new Date(j.created).toLocaleDateString("en-CA",{month:"short",day:"numeric"})}${j.cust.address?" · "+esc(j.cust.address):""}</small><small>${n0(q.m.sqft)} sq ft · ${n0(q.m.bb)} LF baseboard</small></div><div style="text-align:right"><b class="money">${money(q.total)}</b><br>${j.archived?`<span class="badge" style="background:#8884;color:var(--sub)">Archived</span>`:badge(j.status)}</div></div>`};
+function listView(){if(filter==="Archived")filter="All";
+  const js=S.jobs.filter(j=>filter==="Archived"?j.archived:!j.archived&&(filter==="All"||(filter==="Estimates"?j.kind==="Estimate":j.kind==="Invoice")));
+  return `<header><h1>TradeScan Floors</h1></header>
+  <div class="seg">${["All","Estimates","Invoices"].map(f=>`<button data-filter="${f}" class="${f===filter?"on":""}">${f}</button>`).join("")}</div>
+  ${filter!=="Archived"&&S.jobs.filter(isDue).length?`<div class="sec"><h3>Payment reminders to send</h3><div class="list">${S.jobs.filter(isDue).map(j=>`<div class="row tap" data-open="${j.id}" style="color:var(--acc)"><span class="l">🔔 Invoice #${j.no} · ${esc(j.cust.name||"customer")}</span></div>`).join("")}</div></div>`:""}
+  <div class="sec"><div class="list">${js.length?js.map(jobRow).join(""):`<div class="empty">${filter==="Archived"?"No archived invoices.<br>Press and hold a paid invoice to archive it.":"Nothing here yet.<br>Tap New estimate to measure a job."}</div>`}</div></div>
+  <button class="big" data-act="new">New estimate +</button>
+  <p class="note" style="text-align:center">Press and hold an estimate to delete it, or an invoice to archive it. Archived invoices are in the File cabinet.<br>Test version for iPhone · LiDAR scanning is in the App Store version</p>`;
+}
+
+const STEPS=["Customer","Rooms","Options","Quote"];
+function remSection(j){
+  const on=remOn(j),due=remDue(j),days=remDays(j),ch=[...new Set([7,10,14,21,30,45,60,days])].sort((a,b)=>a-b);
+  let st="";
+  if(j.status==="Paid")st=`<div class="row" style="color:var(--ok)">✓ Paid, so no more reminders.</div>`;
+  else if(!j.sentDate)st=`<div class="row"><small class="l">Starts counting once you email or text this invoice.</small></div>`;
+  else if(due!==null)st=`<div class="row"><b class="l" style="color:${due<=Date.now()?"var(--acc)":"inherit"}">${due<=Date.now()?"🔔 A reminder is due now":"🔔 I'll ask you on "+fdate(due)}</b></div>`;
+  else st=`<div class="row"><small class="l">All ${S.rates.rem.max} reminders used.</small></div>`;
+  return `<div class="sec"><h3>Payment reminders ${S.pro?"":'<span class="lock">🔒 Pro</span>'}</h3><div class="list">
+  <label class="row"><span class="l">Payment reminders</span><input type="checkbox" class="sw" data-remon ${on?"checked":""}></label>
+  ${on?`<label class="row"><span class="l">Ask me after</span><select data-remdays>${ch.map(d=>`<option value="${d}" ${d===days?"selected":""}>${d} days</option>`).join("")}</select></label>${st}
+  ${(j.remLog||[]).map(e=>`<div class="row"><small class="l">${fdate(e.date)}: ${e.sent?"reminder sent by "+e.ch:"you cancelled the reminder"}</small></div>`).join("")}
+  <button class="btnrow" data-remsend="email">Email a reminder now</button><button class="btnrow" data-remsend="text">Text a reminder now</button>
+  ${j.sentDate&&j.status==="Sent"&&due!==null&&due>Date.now()?`<button class="btnrow" style="color:var(--sub)" data-act="remTest">Test: pretend ${days} days have passed</button>`:""}
+  ${isDue(j)?`<button class="btnrow" data-act="remAlert">Show the phone alert</button>`:""}`:""}
+  </div><p class="note">Your phone asks you first: Send email, Send text, or Cancel. Nothing goes out unless you tap Send.</p></div>`;
+}
+function alertView(j){
+  return `<div style="padding:18px 16px 4px"><div style="background:var(--card);border-radius:18px;padding:14px 16px;box-shadow:0 4px 20px #0003">
+  <div style="display:flex;align-items:center;gap:8px;color:var(--sub);font-size:13px"><span style="background:var(--acc);color:#fff;border-radius:6px;padding:1px 6px;font-weight:700">FQ</span>TRADESCAN FLOORS · now</div>
+  <b style="display:block;margin-top:6px">Send a payment reminder?</b><span style="font-size:15px">Invoice #${j.no} for ${esc(j.cust.name||"your customer")} is still unpaid after ${remDays(j)} days. Send a friendly reminder, or cancel. Nothing goes out unless you choose Send.</span></div></div>
+  <div class="sec"><div class="list"><button class="btnrow" data-remsend="email">Send email</button><button class="btnrow" data-remsend="text">Send text</button><button class="btnrow" style="color:var(--bad)" data-act="remCancel">Cancel</button></div></div>
+  <p class="note" style="text-align:center">Test preview of the iPhone alert. The real app shows this on your lock screen.</p>`;
+}
+function remDraftView(j,ch){
+  const R=S.rates.rem;
+  return `<header><button class="back" data-act="remAbort">Cancel</button><h1 style="font-size:18px;text-align:center">${ch==="email"?"New email":"New text"}</h1><button class="back" style="font-weight:700" data-remok="${ch}">Send</button></header>
+  <div class="sec"><div class="list"><div class="row"><small class="l">To: ${esc(ch==="email"?(j.cust.email||"(no email on file)"):(j.cust.phone||"(no phone on file)"))}</small></div>
+  ${ch==="email"?`<div class="row"><b class="l">${esc(fillRem(R.subj,j))}</b></div>`:""}
+  <div class="row"><div class="l" style="white-space:pre-line;font-size:15px">${esc(fillRem(ch==="email"?R.email:R.text,j))}</div></div>
+  <div class="row"><small class="l">📎 Invoice-${j.no}.pdf</small></div></div>
+  <p class="note">Test preview. In the App Store app this opens in Mail or Messages, and it only goes out when you tap Send.</p></div>`;
+}
+
+function jobView(){
+  const j=job();let body="";
+  if(step===0){const past=[...new Map(S.jobs.filter(x=>x.cust.name&&x.id!==j.id).map(x=>[x.cust.name.toLowerCase(),x.cust])).values()];
+    body=`${past.length?`<div class="sec"><div class="list"><label class="row"><span class="l">Repeat customer</span><select data-past><option value="">Pick…</option>${past.map((c,i)=>`<option value="${i}">${esc(c.name)}</option>`).join("")}</select></label></div></div>`:""}
+    <div class="sec"><h3>Customer</h3><div class="list">${txt("cust.name",j.cust.name,"Name")}${txt("cust.phone",j.cust.phone,"Phone","tel")}${txt("cust.email",j.cust.email,"Email","email")}${txt("cust.address",j.cust.address,"Job address")}</div></div>`;
+    window._past=past}
+  if(step===1){const q=quote(j);
+    body=`<div class="sec"><div class="list"><button class="btnrow" data-act="openPrices">$ Prices for this job${j.rates?" (changed)":""} ›</button></div><p class="note">Set this customer's prices before or after adding rooms. Your Rates tab stays the same.</p></div>
+    <div class="sec"><div class="list">${tiles(q.m)}</div></div>
+    <div class="sec"><div class="list"><button class="pressbtn" data-act="openPlan"><span style="font-size:28px">📐</span><span class="l" style="text-align:left;flex:1"><b>Floor plan</b><small>See every room from above · tap a name to rename it</small></span><span style="font-size:22px;color:var(--sub)">›</span></button></div></div>
+    <div class="sec"><h3>Areas · press and hold to delete</h3><div class="list">${j.rooms.length?j.rooms.map((r,i)=>`<div class="row tap" data-room="${i}"><div class="l"><b>${esc(r.name)}</b><small>${r.len&&r.wid?`${n0(r.len,2)} × ${n0(r.wid,2)} ft · `:""}${lab(r.floor)} · ${n0(r.sqft)} sq ft · ${n0(bb(r),1)} LF base</small>${r.frames||r.steps?`<small>${r.frames} door frames${r.steps?` · ${r.steps} steps + top nosing ${r.top?1:0}`:""}</small>`:""}</div></div>`).join(""):`<div class="empty">Add a room or stairs.</div>`}</div></div>
+    <div class="sec"><div class="list"><button class="btnrow" data-act="sampleScan">Scan rooms (LiDAR) — sample scan in this preview</button><button class="btnrow" data-act="addRoom">+ Add room by hand (length × width)</button><button class="btnrow" data-act="addStairs">+ Add stairs</button></div></div>`}
+  if(step===2){body=`<div class="sec"><div class="list"><button class="btnrow" data-act="openPrices">$ Prices for this job${j.rates?" (changed)":""} ›</button></div><p class="note">Change any price for this customer only. Your Rates tab stays the same.</p></div>
+    <div class="sec"><div class="list">${sw("supply",j.supply,"I supply the materials")}</div><p class="note">On: material is added to the price. Off: labour only, and the materials list is a shopping list.</p></div>
+    ${hdSection(j)}
+    <div class="sec"><h3>Discount</h3><div class="list">${num("disc",j.disc,"Discount","%")}</div></div>
+    <div class="sec"><h3>Extra charges</h3><div class="list">${j.extras.map((e,i)=>`<div class="row"><input type="text" placeholder="e.g. Move furniture" data-k="extras.${i}.t" value="${esc(e.t)}"><input class="num" inputmode="decimal" data-k="extras.${i}.a" value="${esc(e.a)}"><button class="back" data-delx="${i}" aria-label="Remove">✕</button></div>`).join("")}<button class="btnrow" data-act="addExtra">+ Add extra charge</button></div></div>
+    <div class="sec"><h3>Notes on the quote</h3><div class="list"><div class="row"><textarea rows="3" placeholder="Notes" data-k="notes">${esc(j.notes)}</textarea></div></div></div>`}
+  if(step===3){const q=quote(j),R=S.rates;
+    body=`<div class="sec"><h3>Measurements</h3><div class="list">${tiles(q.m)}<div class="row"><span class="l">Risers</span><b>${q.m.risers}</b></div></div></div>
+    <div class="sec"><h3>Price</h3><div class="list"><button class="btnrow" data-act="openPrices">$ ${j.rates?"Prices for this job (changed)":"Change prices for this job"} ›</button>${q.L.length?q.L.map(l=>l.k?`<div class="row" style="flex-wrap:wrap"><div class="l" style="flex-basis:60%">${esc(l.t)}</div><b class="money">${money(l.a)}</b><div style="flex-basis:100%;display:flex;align-items:center;gap:6px;color:var(--sub);font-size:14px">${l.q?esc(l.q)+" ×":""} $<input class="num" inputmode="decimal" data-lk="${esc(l.k)}" value="${+(+l.r).toFixed(2)}" style="background:var(--accs)"></div></div>`:`<div class="row"><div class="l">${esc(l.t)}<small>${esc(l.d)}</small></div><span class="money">${money(l.a)}</span></div>`).join(""):`<div class="empty">Add rooms to see the price.</div>`}
+    <div class="row"><span class="l" style="color:var(--sub)">Subtotal</span><span class="money">${money(q.sub)}</span></div>
+    ${q.disc>0?`<div class="row"><span class="l" style="color:var(--sub)">Discount</span><span class="money">−${money(q.disc)}</span></div>`:""}
+    <label class="row"><span class="l">Repeat customer discount${earlierJobs(j)?`<small>${esc(j.cust.name)} has ${earlierJobs(j)} earlier job${earlierJobs(j)>1?"s":""}</small>`:""}</span><input type="checkbox" class="sw" data-k="rep" ${j.rep?"checked":""}></label>
+    ${j.rep?`<div class="row"><span class="l" style="color:var(--sub)">Discount</span><input class="num" inputmode="decimal" data-k="repPct" value="${esc(j.repPct??S.rates.repeatPct)}" style="width:64px"><span class="u" style="min-width:18px">%</span><span class="money">−${money(q.rep)}</span></div>`:""}
+    <div class="row"><span class="l" style="color:var(--sub)">${esc(R.taxName)} ${n0(R.taxPct,2)}%</span><span class="money">${money(q.tax)}</span></div>
+    <div class="row tot"><span class="l">Total</span><span class="money">${money(q.total)}</span></div></div><p class="note">Tap any orange price to change it for this job. Your Rates tab stays the same.</p></div>
+    ${`<div class="sec"><button class="matbig" data-act="${S.pro?"matOpen":"matLocked"}"><span style="font-size:34px">📋</span><span class="l" style="text-align:left"><b style="font-size:19px">Materials / shopping list</b><small>${S.pro?"What to buy, trim boards, cut list · print or send":"Subscribe to Pro to see what to buy"}</small></span><span style="font-size:${S.pro?30:20}px">${S.pro?"›":"🔒"}</span></button></div>`}
+    <div class="sec"><h3>Send ${S.pro?"":'<span class="lock">🔒 Pro</span>'}</h3><div class="list">${["Email","Text","Save PDF / share","Print"].map(x=>`<button class="btnrow" data-send="${x}" ${q.L.length?"":"disabled"}>${x} ${j.kind.toLowerCase()}</button>`).join("")}</div></div>
+    ${j.kind==="Invoice"?remSection(j):""}
+    <div class="sec"><h3>Status</h3><div class="list"><label class="row"><span class="l">Status</span><select data-k="status">${["Draft","Sent","Accepted","Declined","Paid"].map(s=>`<option ${s===j.status?"selected":""}>${s}</option>`).join("")}</select></label>${j.kind==="Estimate"?`<button class="btnrow" data-act="invoice">Convert to invoice</button>`:""}<button class="btnrow" style="color:var(--bad)" data-act="delJob">Delete ${j.kind.toLowerCase()}</button></div></div>`}
+  return `<header><button class="back" data-act="home">${fromCab?"‹ Cabinet":"‹ Jobs"}</button><h1 style="font-size:20px;text-align:center">${j.kind} #${j.no}</h1><span style="width:60px"></span></header>
+  <div class="seg">${STEPS.map((s,i)=>`<button data-step="${i}" class="${i===step?"on":""}">${s}</button>`).join("")}</div>${body}
+  ${step<3?`<button class="big" data-step="${step+1}">Next: ${STEPS[step+1]} →</button>`:""}`;
+}
+
+function roomView(){
+  const r=job().rooms[roomIx];
+  return `<header><button class="back" data-act="rooms">‹ Rooms</button><h1 style="font-size:20px;text-align:center">${esc(r.name)}</h1><span style="width:60px"></span></header>
+  <div class="sec"><h3>Room size</h3><div class="list">${txt("r.name",r.name,"Name")}<label class="row"><span class="l">Flooring</span><select data-k="r.floor">${ROOMFT.map(t=>`<option value="${esc(t)}" ${t===r.floor?"selected":""}>${lab(t)}</option>`).join("")}</select></label>${num("r.len",r.len||"","Length","ft")}${num("r.wid",r.wid||"","Width","ft")}
+  <div class="row"><span class="l">Floor area <small>length × width</small></span><b>${n0(r.sqft,1)} sq ft</b></div><div class="row"><span class="l">Perimeter <small>2 × (length + width)</small></span><b>${n0(r.perim,1)} ft</b></div></div>
+  <p class="note">Measure wall to wall. For an L-shaped room, add each part as its own area.${wallRuns(r,rfor(job())).length?`<br>Baseboard runs (doorways taken off): ${wallRuns(r,rfor(job())).map(v=>n0(v,1)).join(", ")} ft`:""}</p></div>
+  <div class="sec"><h3>Baseboard, doors &amp; closets</h3><div class="list">${stepper("r.frames",r.frames,"Door frames")}${num("r.open",r.open,"Doorway / opening width","ft")}${(r.xw||[]).map((v,i)=>`<div class="row"><span class="l">Short wall (added)</span><input class="num" inputmode="decimal" data-k="r.xw.${i}" value="${esc(v||"")}"><span class="u">ft</span><button class="back" style="color:var(--bad)" data-delxw="${i}" aria-label="Remove">✕</button></div>`).join("")}<button class="btnrow" data-act="addXW">+ Add short wall the scan missed</button>
+  <div class="row"><b class="l">Baseboard</b><b>${n0(bb(r),1)} linear ft</b></div>${stepper("r.trans",r.trans,"Transitions / thresholds")}${stepper("r.closets",r.closets,"Closets")}</div>
+  <p class="note">Baseboard = perimeter minus doorways. Each door frame added takes off ${n0(rfor(job()).door,2)} ft; set the doorway width to 0 to count the full perimeter. Add a short wall for any piece the scan missed, like a 1 ft wall beside floor-to-ceiling glass.</p></div>
+  <div class="sec"><h3>Stairs</h3><div class="list">${stepper("r.steps",r.steps,"Steps (treads)")}${sw("r.top",r.top,"Top landing nosing")}${sw("r.risers",r.risers,"Risers")}
+  ${r.steps?`<div class="row"><small class="l">Nosings: ${r.steps+(r.top?1:0)} (${r.steps} treads + ${r.top?1:0} top) · Risers: ${r.risers?r.steps+1:0}</small></div>`:""}</div></div>
+  ${r.floor===NONE?"":`<div class="sec"><h3>Flooring price for this room</h3><div class="list">${num("r.installRate",r.installRate??rfor(job()).floors[r.floor].install,"Install","$/sq ft")}${num("r.materialRate",r.materialRate??rfor(job()).floors[r.floor].material,"Material","$/sq ft")}${r.installRate!=null||r.materialRate!=null?`<button class="btnrow" data-act="roomRateReset">Use the job's ${r.floor.toLowerCase()} price</button>`:""}</div>
+  <p class="note">${r.installRate!=null||r.materialRate!=null?"This room has its own price. Your standard rates are not changed.":"Change these if the customer picks a different floor for this room. Material is only charged when you supply materials."}</p></div>`}
+  <div class="sec"><h3>Work</h3><div class="list">${sw("r.remove",r.remove,"Remove old flooring")}${sw("r.level",r.level,"Levelling / floor prep")}${sw("r.newBB",r.newBB,"New baseboard")}${sw("r.qr",r.qr,"Quarter round / shoe")}</div></div>
+  <div class="sec"><div class="list"><button class="btnrow" style="color:var(--bad)" data-act="delRoom">Delete this area</button></div></div>
+  <button class="big" data-act="rooms">Done</button>`;
+}
+
+function priceRows(P,X){
+  return `${FT.map(t=>`<div class="sec"><h3>${lab(t)}</h3><div class="list">${num(`${P}.floors.${t}.install`,X.floors[t].install,"Install","$/sq ft")}${num(`${P}.floors.${t}.material`,X.floors[t].material,"Material","$/sq ft")}${num(`${P}.floors.${t}.waste`,X.floors[t].waste,"Waste","%")}${num(`${P}.floors.${t}.box`,X.floors[t].box,"Box covers","sq ft")}</div></div>`).join("")}
+  <div class="sec"><h3>Prep</h3><div class="list">${num(`${P}.removal`,X.removal,"Remove old floor","$/sq ft")}${num(`${P}.level`,X.level,"Levelling / prep","$/sq ft")}${num(`${P}.underlay`,X.underlay,"Underlay","$/sq ft")}</div></div>
+  <div class="sec"><h3>Baseboard &amp; trim</h3><div class="list">${num(`${P}.bbInstall`,X.bbInstall,"Install baseboard","$/LF")}${num(`${P}.bbRemove`,X.bbRemove,"Remove baseboard","$/LF")}${num(`${P}.bbMat`,X.bbMat,"Baseboard material","$/LF")}${num(`${P}.qr`,X.qr,"Quarter round install","$/LF")}${num(`${P}.qrMat`,X.qrMat,"Quarter round material","$/LF")}${[8,10,12,14,16].map(L=>`<label class="row"><span class="l">${L} ft lengths in stock</span><input type="checkbox" class="sw" data-stock="${L}" data-sp="${P}" ${(X.stock||[]).includes(L)?"checked":""}></label>`).join("")}${num(`${P}.cut`,X.cut,"Extra per wall for cuts","ft")}${num(`${P}.door`,X.door,"Usual doorway width","ft")}</div></div>
+  <div class="sec"><h3>Doors &amp; stairs</h3><div class="list">${num(`${P}.doorFrame`,X.doorFrame,"Undercut door frame","$ ea")}${num(`${P}.transition`,X.transition,"Transition / threshold","$ ea")}${num(`${P}.stair`,X.stair,"Stair tread + nosing","$ ea")}${num(`${P}.riser`,X.riser,"Stair riser","$ ea")}${num(`${P}.topNosing`,X.topNosing,"Top landing nosing","$ ea")}${num(`${P}.closet`,X.closet,"Closet (flat)","$ ea")}</div></div>
+  <div class="sec"><h3>Minimum</h3><div class="list">${num(`${P}.minimum`,X.minimum,"Minimum job","$")}</div></div>`;
+}
+
+let showAllPrices=false;
+function jobRows(j,X){
+  const P="J",rs=j.rooms,types=FT.filter(t=>rs.some(r=>r.floor===t&&+r.sqft>0)),sup=j.supply;
+  const h={rem:rs.some(r=>r.remove),lev:rs.some(r=>r.level),ul:sup&&rs.some(r=>(r.floor==="Laminate"||r.floor==="Engineered hardwood")&&+r.sqft>0),
+    bb:rs.some(r=>r.newBB&&bb(r)>0),qr:rs.some(r=>r.qr&&bb(r)>0),door:rs.some(r=>r.frames>0),tr:rs.some(r=>r.trans>0),cl:rs.some(r=>r.closets>0),st:rs.some(r=>r.steps>0)};
+  const sec=(t,rows)=>rows.join("")?`<div class="sec"><h3>${t}</h3><div class="list">${rows.join("")}</div></div>`:"";
+  return sec("Flooring",types.map(t=>num(`${P}.floors.${t}.install`,X.floors[t].install,lab(t)+" install","$/sq ft")+num(`${P}.floors.${t}.material`,X.floors[t].material,lab(t)+" material","$/sq ft")))
+   +sec("Prep",[h.rem?num(`${P}.removal`,X.removal,"Remove old floor","$/sq ft"):"",h.lev?num(`${P}.level`,X.level,"Levelling / prep","$/sq ft"):"",h.ul?num(`${P}.underlay`,X.underlay,"Underlay","$/sq ft"):""])
+   +sec("Baseboard &amp; trim",[h.bb?num(`${P}.bbInstall`,X.bbInstall,"Install baseboard","$/LF")+num(`${P}.bbRemove`,X.bbRemove,"Remove baseboard","$/LF")+num(`${P}.bbMat`,X.bbMat,"Baseboard material","$/LF"):"",h.qr?num(`${P}.qr`,X.qr,"Quarter round install","$/LF")+num(`${P}.qrMat`,X.qrMat,"Quarter round material","$/LF"):""])
+   +sec("Doors &amp; closets",[h.door?num(`${P}.doorFrame`,X.doorFrame,"Undercut door frame","$ ea"):"",h.tr?num(`${P}.transition`,X.transition,"Transition / threshold","$ ea"):"",h.cl?num(`${P}.closet`,X.closet,"Closet (flat)","$ ea"):""])
+   +sec("Stairs",[h.st?num(`${P}.stair`,X.stair,"Stair tread + nosing","$ ea")+num(`${P}.riser`,X.riser,"Stair riser","$ ea")+num(`${P}.topNosing`,X.topNosing,"Top landing nosing","$ ea"):""])
+   +sec("Minimum",[num(`${P}.minimum`,X.minimum,"Minimum job","$")]);
+}
+function jobPricesView(){
+  const j=job(),X=j.rates||S.rates;
+  return `<header><button class="back" data-act="closePrices">‹ Back</button><h1 style="font-size:20px;text-align:center">Prices for #${j.no}</h1><span style="width:60px"></span></header>
+  <div class="sec"><div class="list"><div class="row"><span class="l" style="font-size:14px">${j.rates?"This job has its own prices. Your Rates tab is not changed.":"Using your standard rates. Change any price below for this job only."}</span></div>${j.rates?`<button class="btnrow" style="color:var(--bad)" data-act="resetJobRates">Reset to my standard rates</button>`:""}</div></div>
+  ${showAllPrices?priceRows("J",X):jobRows(j,X)}
+  <div class="sec"><div class="list"><label class="row"><span class="l">Show all prices</span><input type="checkbox" class="sw" data-showall ${showAllPrices?"checked":""}></label></div><p class="note">${showAllPrices?"Showing every price.":"Only the prices this job uses are shown."}</p></div>
+  <button class="big" data-act="closePrices">Done</button>`;
+}
+
+function ratesView(){
+  const R=S.rates;
+  return `<header><h1>Rates</h1></header>
+<p class="note" style="margin:0 28px">Your standard rates for every new quote. To change prices for one customer, open the quote and tap Prices for this job. Company details, tax, numbering and reminders are in Settings.</p>
+
+  <div class="sec"><h3>Defaults</h3><div class="list">${sw("R.supply",R.supply,"I usually supply materials")}${num("R.repeatPct",R.repeatPct,"Repeat customer discount","%")}</div><p class="note">The repeat customer discount starts at this percentage. Change it on any quote.</p></div>
+  ${priceRows("R",R)}
+
+  <div class="sec"><div class="list"><button class="btnrow" style="color:var(--bad)" data-act="resetRates">Reset rates to starting values</button></div></div><div style="height:20px"></div>`;
+}
+
+const paywall=()=>`<div style="text-align:center;padding:24px 16px 4px"><svg width="64" height="64" viewBox="0 0 24 24" fill="var(--acc)"><path d="M12 2l2.9 6.1l6.6.8l-4.9 4.5l1.3 6.6L12 16.8l-5.9 3.2l1.3-6.6L2.5 8.9l6.6-.8z"/></svg>
+  <h1 style="font-size:30px;margin:6px 0">TradeScan Floors Pro</h1><p style="color:var(--sub);margin:0">Measuring and pricing are free. Subscribe to send and print.</p></div>
+  <div class="sec"><div class="list">${["Email &amp; text estimates and invoices","Print and save branded PDFs with your logo","Turn estimates into invoices","Online Accept button for clients"].map(f=>`<div class="row"><span style="color:var(--acc)">✓</span><span class="l">${f}</span></div>`).join("")}</div></div>
+  <button class="plan ${plan==="monthly"?"on":""}" data-plan="monthly"><span style="color:var(--acc)">${plan==="monthly"?"◉":"○"}</span><span class="l" style="flex:1"><b>Monthly</b><br><small style="color:var(--sub)">CA$14.99 / month</small></span></button>
+  <button class="plan ${plan==="annual"?"on":""}" data-plan="annual"><span style="color:var(--acc)">${plan==="annual"?"◉":"○"}</span><span class="l" style="flex:1"><b>Yearly</b><br><small style="color:var(--sub)">CA$119.99 / year</small></span><span class="badge save">Save 33%</span></button>
+  <button class="big" data-act="subscribe">Subscribe</button>
+  <p class="note" style="text-align:center">Test version: tapping Subscribe unlocks Pro here with no charge. In the App Store app, Apple handles payment, renews automatically, and can be cancelled any time in your Apple ID settings.</p>`;
+
+function settingsView(){
+  const numRow=k=>`<div class="row" style="flex-wrap:wrap;gap:8px"><b class="l">${k}s</b><b style="color:var(--acc)">Next: #${peekNo(k)}</b>
+    <div style="flex-basis:100%;display:flex;gap:8px;align-items:center"><span style="color:var(--sub);font-size:14px">Start at</span><input class="num" inputmode="numeric" data-numstart="${k}" value="${esc(numStart[k])}" placeholder="e.g. 1600" style="flex:1;width:auto;text-align:left"><button data-numreset="${k}" style="background:var(--acc);color:#fff;border:0;border-radius:10px;font-weight:700;padding:0 14px;min-height:40px">Reset now</button></div></div>`;
+  const R=S.rates;
+  return `<header><h1>Settings</h1></header>
+  <div class="sec"><h3>Test data (preview only)</h3><div class="list"><button class="btnrow" data-act="demoReset">Restore demo jobs</button><button class="btnrow" data-hd="down">${S.hdDown?"✓ Home Depot data is pretending to be down (tap to bring back)":"Pretend Home Depot data is down"}</button></div><p class="note">Six demo estimates and invoices (numbers 9001–9102) are always here to test with. This puts them back the way they started. Your own jobs aren't touched.</p></div>
+  <div class="sec"><h3>Company details (shows on estimates and invoices)</h3><div class="list">${txt("R.biz.name",R.biz.name,"Business name")}${txt("R.biz.phone",R.biz.phone,"Phone","tel")}${txt("R.biz.email",R.biz.email,"Email","email")}${txt("R.biz.address",R.biz.address,"Address")}${txt("R.biz.tax",R.biz.tax,"HST number")}</div></div>
+  <div class="sec"><h3>Spread the word</h3><div class="list"><button class="btnrow" data-act="shareApp">Tell a contractor about TradeScan Floors</button>${sw("R.showPB",R.showPB,"Show “Sent with TradeScan Floors” on documents")}</div><p class="note">A small line at the bottom of estimates, invoices and emails.</p></div>
+  <div class="sec"><h3>Tax &amp; currency</h3><div class="list"><label class="row"><span class="l">Currency</span><select data-k="R.cur"><option value="CAD" ${R.cur==="CAD"?"selected":""}>Canadian dollar (CA$)</option><option value="USD" ${R.cur==="USD"?"selected":""}>US dollar (US$)</option></select></label>${txt("R.taxName",R.taxName,"Tax name (e.g. HST, GST, Sales tax)")}${num("R.taxPct",R.taxPct,"Tax rate","%")}${num("R.valid",R.valid,"Estimates valid","days")}</div>
+  <p class="note">Examples: Ontario HST 13%. In the US, use your state's sales tax (e.g. Sales tax 6.625%), or 0% for no tax.</p></div>
+  <div class="sec"><h3>Estimate &amp; invoice numbers</h3><div class="list">${numRow("Estimate")}${numRow("Invoice")}</div>
+  <p class="note">Numbers keep counting up, even if you delete estimates or invoices. Reset now never deletes anything. To start from a different number, type it and tap Reset now. Numbers still used by a saved estimate or invoice are always skipped.</p></div>  <div class="sec"><h3>Payment reminders</h3><div class="list">${sw("R.rem.on",R.rem.on,"Payment reminders on new invoices")}<label class="row"><span class="l">Ask me after</span><select data-k="R.rem.days">${[7,10,14,21,30,45,60].map(d=>`<option value="${d}" ${d===+R.rem.days?"selected":""}>${d} days</option>`).join("")}</select></label>${stepper2("R.rem.max",R.rem.max,"Most reminders per invoice")}
+  <div class="row"><input type="text" data-k="R.rem.subj" value="${esc(R.rem.subj)}" placeholder="Email subject"></div><div class="row"><textarea rows="12" data-k="R.rem.email">${esc(R.rem.email)}</textarea></div><div class="row"><textarea rows="4" data-k="R.rem.text">${esc(R.rem.text)}</textarea></div><button class="btnrow" data-act="remWordReset">Reset to the standard wording</button></div>
+  <p class="note">Your phone asks you first: Send email, Send text, or Cancel. Nothing goes out unless you tap Send. These fill in automatically: {name} {number} {total} {date} {days} {business} {phone}.</p></div>
+<div style="height:20px"></div>`;
+}
+
+function proView(){
+  return `<header><h1>Pro</h1></header><div class="testpro"><label style="display:flex;align-items:center;gap:10px"><b style="flex:1">🔨 Test Pro features</b><input type="checkbox" class="sw" data-testpro ${S.pro?"checked":""}></label><small>TestFlight / preview only. On: everything paid is unlocked so you can test it. Off: see the subscription screen customers get. App Store copies never show this.</small></div>${S.pro?`<div style="text-align:center;padding:30px 16px"><div style="font-size:60px;color:var(--ok)">✓</div><h1 style="font-size:30px;margin:0">You're on Pro</h1><p style="color:var(--sub)">${plan==="annual"?"Yearly":"Monthly"} plan (test). Sending, printing and invoices are unlocked.</p></div>`:paywall()}`;
+}
+
+function custView(j){
+  const q=quote(j),b=S.rates.biz;
+  return `<header><button class="back" data-act="close">Close</button><h1 style="font-size:17px;text-align:center">What your customer sees</h1><span style="width:60px"></span></header>
+  <div class="doc"><h2>Estimate #${j.no}</h2><small>${esc(b.name||"Your business")} ${esc(b.phone||"")}<br>For ${esc(j.cust.name||"customer")}${j.cust.address?" — "+esc(j.cust.address):""}</small>
+  <p><small>${n0(q.m.sqft)} sq ft · Baseboard ${n0(q.m.bb)} LF · Door frames ${q.m.frames}</small></p>
+  ${q.L.map(l=>`<div class="r"><div>${esc(l.t)}</div><span class="money">${money(l.a)}</span></div>`).join("")}
+  <div class="r"><b>Total</b><b>${money(q.total)}</b></div>
+  ${j.status==="Sent"||j.status==="Draft"?`<button data-act="custAccept" style="background:#f0801a;color:#fff;border:0;border-radius:12px;font-size:19px;font-weight:700;width:100%;min-height:54px;margin-top:16px">Accept estimate</button><button data-act="custDecline" style="background:#eee;color:#444;border:0;border-radius:12px;font-size:17px;width:100%;min-height:48px;margin-top:10px">Decline</button>`:`<p style="text-align:center;font-weight:700">This estimate was ${j.status.toLowerCase()}.</p>`}</div>
+  <p class="note" style="text-align:center">Test preview of the online page your customer opens from the button.</p>`;
+}
+function banner(j,acc){
+  const q=quote(j),el=$("#banner");
+  el.innerHTML=`<div style="display:flex;align-items:center;gap:8px;color:var(--sub);font-size:13px"><span style="background:var(--acc);color:#fff;border-radius:6px;padding:1px 6px;font-weight:700">FQ</span>TRADESCAN FLOORS · now</div>
+  <b style="display:block;margin-top:4px">${acc?"✅ ":""}${esc(j.cust.name||"Your customer")} ${acc?"accepted":"declined"} Estimate #${j.no}</b>
+  <span style="font-size:15px">Total ${money(q.total)}${j.cust.address?" · "+esc(j.cust.address):""} · Tap to open the estimate${acc?" and book the job":""}.</span>`;
+  el.dataset.job=j.id;el.classList.add("show");clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove("show"),9000);
+}
+
+function matView(j,via){
+  const q=quote(j),b=S.rates.biz,main=q.M.filter(x=>!String(x.t).includes(" — ")),cuts=q.M.filter(x=>String(x.t).includes(" — "));
+  return `<header><button class="back" data-act="close">Close</button><h1 style="font-size:18px;text-align:center">${esc(via)}</h1><button class="back" data-act="copyDoc">Copy</button></header>
+  <p class="note">Test preview. In the App Store app: ${via==="Print"?"this goes straight to your printer.":via==="Save PDF / share"?"the share menu opens to save the PDF or send it anywhere.":"it opens "+(via==="Email"?"Mail":"Messages")+" with this PDF attached, and you choose who to send it to."}</p>
+  <div class="doc"><b>${esc(b.name||"Your business")}</b><small>${esc([b.phone,b.email].filter(Boolean).join(" · "))}</small>
+  <h2 style="margin-top:12px">MATERIALS LIST</h2><small>${j.kind} #${j.no} · ${new Date().toLocaleDateString("en-CA")}</small>
+  ${j.cust.name||j.cust.address?`<p>Job: ${esc([j.cust.name,j.cust.address].filter(Boolean).join(" — "))}</p>`:""}
+  <p><small>MEASUREMENTS</small>Floor area: ${n0(q.m.sqft)} sq ft<br>Baseboard: ${n0(q.m.bb)} linear ft<br>Door frames: ${q.m.frames} · Transitions: ${q.m.trans}${q.m.steps?`<br>Stairs: ${q.m.steps} steps, ${q.m.risers} risers, ${q.m.top} top landing nosing`:""}</p>
+  ${costBlock(q,1)}<p><small>SHOPPING LIST</small></p>${main.map(x=>`<div style="margin:0 0 10px"><b>☐ ${esc(x.t)}</b><div style="white-space:pre-line;color:#555;margin-left:22px">${esc(x.q)}</div></div>`).join("")}
+  ${cuts.length?`<p><small>TRIM PIECES BY LENGTH (and which walls they go on)</small></p>${cuts.map(x=>`<div style="margin:0 0 8px"><b>${esc(x.t)}</b><div style="white-space:pre-line;color:#555;margin-left:22px;font-size:12px">${esc(x.q)}</div></div>`).join("")}`:""}</div>`;
+}
+
+function costBlock(q,doc){
+  if(!q.MC.length)return"";const R=S.rates,tx=q.mcs*R.taxPct/100;
+  const rows=q.MC.map(c=>doc?`<div class="r"><div>${esc(c.t)}<small>${esc(c.d)}</small></div><span class="money">${money(c.a)}</span></div>`:`<div class="row"><div class="l">${esc(c.t)}<small>${esc(c.d)}</small></div><span class="money">${money(c.a)}</span></div>`).join("");
+  const tot=(l,v,b)=>doc?`<div class="r"><${b?"b":"span"}>${l}</${b?"b":"span"}><${b?"b":"span"}>${money(v)}</${b?"b":"span"}></div>`:`<div class="row${b?" tot":""}"><span class="l"${b?"":' style="color:var(--sub)"'}>${l}</span><span class="money">${money(v)}</span></div>`;
+  const np=q.NP.length?`Not priced: ${q.NP.join(", ")}.`:"";
+  return doc?`<p><small>ESTIMATED MATERIAL COST</small></p>${rows}${tot("Before tax",q.mcs)}${tot(esc(R.taxName)+" "+n0(R.taxPct,2)+"%",tx)}${tot("With tax",q.mcs+tx,1)}${np?`<small style="margin:4px 0 14px">${np}</small>`:"<br>"}`
+   :`<div class="sec"><h3>Estimated material cost</h3><div class="list">${rows}${tot("Before tax",q.mcs)}${tot(esc(R.taxName)+" "+n0(R.taxPct,2)+"%",tx)}${tot("With tax",q.mcs+tx,1)}</div><p class="note">From your material prices (Rates, or Prices for this job). ${np}</p></div>`;
+}
+
+function matListView(j){
+  const q=quote(j);
+  return `<header><button class="back" data-act="close">‹ Back</button><h1 style="font-size:18px;text-align:center">Materials list</h1><span style="width:60px"></span></header>
+  ${costBlock(q)}
+  ${q.M.length?"":`<div class="sec"><div class="list"><div class="row"><div class="l"><b>🛒 Nothing to buy yet</b><small>Open a room and pick a flooring type, or turn on New baseboard or Quarter round. The list fills in by itself: flooring boxes, underlay, trim boards (8 to 16 ft) and the cut list.</small></div></div></div></div>`}<div class="sec"><h3>${j.kind} #${j.no}${j.cust.address?" · "+esc(j.cust.address):""}</h3><div class="list">${q.M.map(x=>`<div class="row"><div class="l"><b>${esc(x.t)}</b><small style="white-space:pre-line">${esc(x.q)}</small></div></div>`).join("")}</div></div>
+  <button class="big" data-act="matMenu">🖨️ ✉️ &nbsp;Print or send materials list</button>`;
+}
+
+function docView(j,via){
+  const q=quote(j),R=S.rates,b=R.biz,c=j.cust;
+  const until=new Date(new Date(j.created).getTime()+R.valid*864e5).toLocaleDateString("en-CA");
+  return `<header><button class="back" data-act="close">Close</button><h1 style="font-size:18px;text-align:center">${esc(via)}</h1><button class="back" data-act="copyDoc">Copy</button></header>
+  <p class="note">Test version preview. In the App Store app this opens Mail, Messages, the share menu or the printer with this PDF attached.${j.kind==="Estimate"?" Try the orange Accept button at the bottom to see what your customer sees and the alert you get.":""}</p>
+  <div class="doc"><div style="text-align:right;color:#666;font-size:11px">${[b.name,b.address,b.phone,b.email,b.tax?R.taxName+" # "+b.tax:""].filter(Boolean).map(esc).join("<br>")}</div>
+  <h2>${j.kind.toUpperCase()} #${j.no}</h2><small>Date: ${new Date(j.created).toLocaleDateString("en-CA")}${j.kind==="Estimate"?" · Valid until "+until:""}</small>
+  <p><small>PREPARED FOR</small>${[c.name,c.address,c.phone,c.email].filter(Boolean).map(esc).join("<br>")||"—"}</p>
+  <p><small>MEASUREMENTS</small>Floor area: ${n0(q.m.sqft)} sq ft<br>Baseboard: ${n0(q.m.bb)} linear ft (perimeter ${n0(q.m.perim)} ft)<br>Door frames: ${q.m.frames} · Transitions: ${q.m.trans}${q.m.steps?`<br>Stairs: ${q.m.steps} steps, ${q.m.risers} risers, ${q.m.top} top landing nosing`:""}</p>
+  ${q.L.map(l=>`<div class="r"><div>${esc(l.t)}<small>${esc(l.d)}</small></div><span class="money">${money(l.a)}</span></div>`).join("")}
+  <div class="r"><span>Subtotal</span><span>${money(q.sub)}</span></div>${q.disc?`<div class="r"><span>Discount</span><span>−${money(q.disc)}</span></div>`:""}${q.rep?`<div class="r"><span>Repeat customer discount (${n0(q.repPct,2)}%)</span><span>−${money(q.rep)}</span></div>`:""}
+  <div class="r"><span>${esc(R.taxName)} ${n0(R.taxPct,2)}%</span><span>${money(q.tax)}</span></div><div class="r"><b>TOTAL</b><b>${money(q.total)}</b></div>
+  ${j.notes?`<p><small>NOTES</small>${esc(j.notes)}</p>`:""}
+  ${j.kind==="Estimate"?`<div style="text-align:center;margin:22px 0 6px"><button data-act="custView" style="background:#f0801a;color:#fff;border:0;border-radius:10px;font-size:17px;font-weight:700;padding:13px 30px;min-height:48px">✓ Accept this estimate</button><small style="margin-top:6px">Tap the button to accept online, or sign below.</small></div>`:""}<p style="margin-top:24px">${j.kind==="Estimate"?"Accepted by: ____________________ Date: ________":"Thank you for your business."}</p>${S.rates.showPB?`<p style="text-align:center;font-size:10px;color:#aaa;margin:18px 0 0">Sent with TradeScan Floors</p>`:""}</div>`;
+}
+
+const openSheet=h=>{$("#sheetBody").innerHTML=h;$("#sheet").classList.add("open")};
+const closeSheet=()=>$("#sheet").classList.remove("open");
+
+const QUICK=["Living room","Kitchen","Dining room","Bedroom","Primary bedroom","Bathroom","Ensuite","Hallway","Entry","Office","Laundry","Closet","Basement","Family room","Stairs"];
+function openRename(){const r=job().rooms[renameIx];
+  openSheet(`<header><button class="back" data-act="close">Cancel</button><h1 style="font-size:18px;text-align:center">Rename room</h1><button class="back" data-act="renameSave"><b>Save</b></button></header>
+  <div class="sec"><h3>Room name</h3><div class="list"><div class="row"><input type="text" id="rnInput" value="${esc(r.name)}" enterkeyhint="done"></div></div></div>
+  <div class="sec"><h3>Quick pick</h3></div><div class="chips">${QUICK.map(q=>`<button data-quick="${esc(q)}">${esc(q)}</button>`).join("")}</div>`);
+  setTimeout(()=>{const i=$("#rnInput");if(i){i.focus();i.select();i.addEventListener("keydown",e=>{if(e.key==="Enter")document.querySelector('[data-act="renameSave"]').click()})}},60)}
+// Sample "scanned" house so the floor plan can be tried without an iPhone Pro
+function sampleScan(){const j=job(),L=(ax,ay,bx,by)=>({a:[ax,ay],b:[bx,by]});
+  const rect=(x0,y0,x1,y1)=>[L(x0,y0,x1,y0),L(x1,y0,x1,y1),L(x1,y1,x0,y1),L(x0,y1,x0,y0)];
+  const rooms=[
+    {box:[0,0,16,14],doors:[L(3,14,6,14)],open:[L(16,4,16,7.5)],win:[L(5,0,10,0)]},
+    {box:[16,0,28,12],doors:[],open:[L(16,4,16,7.5)],win:[L(20,0,24,0)]},
+    {box:[0,14,12,26],doors:[L(3,14,6,14),L(12,16,12,18.5)],open:[],win:[L(0,18,0,22)]},
+    {box:[12,14,20,22],doors:[L(12,16,12,18.5)],open:[],win:[L(20,17,20,19)]}];
+  let n=j.rooms.length;const counted=[];
+  rooms.forEach(R=>{const [x0,y0,x1,y1]=R.box,w=x1-x0,h=y1-y0;n++;let nm="Room "+n;while(j.rooms.some(r=>r.name===nm))nm="Room "+(++n);
+    const r=newRoom(nm,NONE);r.len=w;r.wid=h;r.sqft=w*h;r.perim=2*(w+h);r.frames=R.doors.filter(d=>{const m=[(d.a[0]+d.b[0])/2,(d.a[1]+d.b[1])/2];if(counted.some(q=>Math.hypot(q[0]-m[0],q[1]-m[1])<1.2))return false;counted.push(m);return true}).length; // a door between two rooms is undercut once
+    r.open=+[...R.doors,...R.open].reduce((t,d)=>t+Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1]),0).toFixed(1);
+    r.fromScan=true;r.shape={walls:rect(x0,y0,x1,y1),doors:R.doors,openings:R.open,windows:R.win};j.rooms.push(r)});
+  save();fp=true;render();toast("Sample scan: 4 rooms added — tap a name to rename")}
+
+// LiDAR walls come in a few degrees off. Square the whole plan, straighten walls,
+// line up walls that should be one line, close corners, and sit doors/windows in their wall.
+function straighten(shapes){
+  const segs=[];shapes.forEach(sh=>(sh.walls||[]).forEach(w=>segs.push(w)));
+  if(!segs.length)return shapes;
+  let C=0,Sn=0;segs.forEach(w=>{const dx=w.b[0]-w.a[0],dy=w.b[1]-w.a[1],l=Math.hypot(dx,dy),a=Math.atan2(dy,dx);C+=l*Math.cos(4*a);Sn+=l*Math.sin(4*a)});
+  const th=Math.atan2(Sn,C)/4,co=Math.cos(-th),si=Math.sin(-th),rot=p=>[p[0]*co-p[1]*si,p[0]*si+p[1]*co];
+  const out=shapes.map(sh=>({walls:(sh.walls||[]).map(w=>({a:rot(w.a),b:rot(w.b)})),doors:(sh.doors||[]).map(w=>({a:rot(w.a),b:rot(w.b)})),openings:(sh.openings||[]).map(w=>({a:rot(w.a),b:rot(w.b)})),windows:(sh.windows||[]).map(w=>({a:rot(w.a),b:rot(w.b)}))}));
+  const H=[],V=[];
+  out.forEach(sh=>sh.walls.forEach(w=>{const dx=Math.abs(w.b[0]-w.a[0]),dy=Math.abs(w.b[1]-w.a[1]);
+    if(dx>=dy){w.h=true;const y=(w.a[1]+w.b[1])/2;w.a[1]=w.b[1]=y;H.push(w)}else{w.h=false;const x=(w.a[0]+w.b[0])/2;w.a[0]=w.b[0]=x;V.push(w)}}));
+  // walls within a few inches of one line become one line
+  const cluster=(list,ax,tol)=>{const sorted=[...list].sort((p,q)=>p.a[ax]-q.a[ax]);let grp=[];const flush=()=>{if(!grp.length)return;let t=0,s=0;grp.forEach(w=>{const l=Math.abs(w.b[1-ax]-w.a[1-ax])||.1;t+=l;s+=w.a[ax]*l});const v=s/t;grp.forEach(w=>{w.a[ax]=w.b[ax]=v});grp=[]};
+    sorted.forEach(w=>{if(grp.length&&w.a[ax]-grp[grp.length-1].a[ax]>tol)flush();grp.push(w)});flush()};
+  cluster(H,1,.75);cluster(V,0,.75);
+  // close corners: wall ends snap to the nearest crossing wall line
+  const xs=[...new Set(V.map(w=>w.a[0]))],ys=[...new Set(H.map(w=>w.a[1]))];
+  const snap=(v,arr,tol)=>{let best=v,d=tol;arr.forEach(c=>{if(Math.abs(c-v)<d){d=Math.abs(c-v);best=c}});return best};
+  H.forEach(w=>{w.a[0]=snap(w.a[0],xs,.7);w.b[0]=snap(w.b[0],xs,.7)});
+  V.forEach(w=>{w.a[1]=snap(w.a[1],ys,.7);w.b[1]=snap(w.b[1],ys,.7)});
+  // doors, archways and windows sit exactly in their wall
+  const all=[...H,...V];
+  const fit=d=>{const m=[(d.a[0]+d.b[0])/2,(d.a[1]+d.b[1])/2],len=Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1]);let best=null,bd=2.5;
+    all.forEach(w=>{const dist=w.h?(m[0]>=Math.min(w.a[0],w.b[0])-1&&m[0]<=Math.max(w.a[0],w.b[0])+1?Math.abs(m[1]-w.a[1]):99):(m[1]>=Math.min(w.a[1],w.b[1])-1&&m[1]<=Math.max(w.a[1],w.b[1])+1?Math.abs(m[0]-w.a[0]):99);if(dist<bd){bd=dist;best=w}});
+    if(!best)return;if(best.h){d.a=[m[0]-len/2,best.a[1]];d.b=[m[0]+len/2,best.a[1]]}else{d.a=[best.a[0],m[1]-len/2];d.b=[best.a[0],m[1]+len/2]}};
+  out.forEach(sh=>[...sh.doors,...sh.openings,...sh.windows].forEach(fit));
+  out.forEach(sh=>sh.walls.forEach(w=>delete w.h));
+  return out}
+// Rooms without a scan show as boxes (length × width) beside the scanned ones
+function planItems(){const j=job(),out=[],L=(ax,ay,bx,by)=>({a:[ax,ay],b:[bx,by]});
+  {const sc=j.rooms.map((r,i)=>({r,i})).filter(o=>o.r.shape&&o.r.shape.walls&&o.r.shape.walls.length);const st=straighten(sc.map(o=>o.r.shape));sc.forEach((o,k)=>out.push({i:o.i,r:o.r,sh:st[k]}))}
+  const pts=out.flatMap(o=>o.sh.walls.flatMap(w=>[w.a,w.b]));let x=pts.length?Math.max(...pts.map(p=>p[0]))+5:0;const top=pts.length?Math.min(...pts.map(p=>p[1])):0;
+  j.rooms.forEach((r,i)=>{if(r.shape&&r.shape.walls&&r.shape.walls.length)return;let w=r.len,h=r.wid;if(!(w>0&&h>0)){if(!(r.sqft>0))return;w=h=Math.sqrt(r.sqft)}
+    out.push({i,r,sh:{walls:[L(x,top,x+w,top),L(x+w,top,x+w,top+h),L(x+w,top+h,x,top+h),L(x,top+h,x,top)],doors:[],openings:[],windows:[]}});x+=w+4});
+  return out}
+const center=sh=>{let sx=0,sy=0,t=0;sh.walls.forEach(w=>{const l=Math.hypot(w.b[0]-w.a[0],w.b[1]-w.a[1]);sx+=(w.a[0]+w.b[0])/2*l;sy+=(w.a[1]+w.b[1])/2*l;t+=l});return t?[sx/t,sy/t]:[0,0]};
+const ftin=f=>{const t=Math.round(f*12);return `${Math.floor(t/12)}' ${t%12}"`};
+function planView(){const items=planItems();
+  const head=`<header style="display:flex;align-items:center;gap:6px"><button class="back" data-act="closePlan">‹ Rooms</button><h1 style="flex:1;margin:0">Floor plan</h1><button class="back" data-act="planList" aria-label="Rename rooms">☰</button></header>
+  <div style="background:#0b2850"><div class="modes"><button data-fpmode="plan" class="${fpMode==="plan"?"on":""}">Blueprint</button><button data-fpmode="3d" class="${fpMode==="3d"?"on":""}">3D model</button></div></div>`;
+  if(!items.length)return `<div id="fp">${head}<div class="empty" style="color:#cfe3ff;margin-top:80px">No rooms yet.<br>Tap “Scan rooms” for a sample scan, or add a room with its length and width.</div></div>`;
+  const tools=`<div class="tools"><button data-act="rotL" aria-label="Rotate counterclockwise">↺</button><button data-act="rotR" aria-label="Rotate clockwise">↻</button><button data-act="planFit" aria-label="Fit">⤢</button></div>`;
+  if(fpMode==="3d")return `<div id="fp">${head}<canvas id="fp3d"></canvas>${tools}<div class="hint">Drag to turn · pinch to zoom · tap a room to step inside</div></div>`;
+  return `<div id="fp">${head}<svg id="fpsvg"><defs><pattern id="g1" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M1 0H0V1" fill="none" stroke="#fff" stroke-opacity=".07" stroke-width=".04"/></pattern><pattern id="g5" width="5" height="5" patternUnits="userSpaceOnUse"><path d="M5 0H0V5" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width=".06"/></pattern></defs><g id="fpw"><rect x="-500" y="-500" width="1000" height="1000" fill="url(#g1)"/><rect x="-500" y="-500" width="1000" height="1000" fill="url(#g5)"/></g><g id="fpdraw"></g></svg>${tools}<div class="hint">Pinch to zoom · twist or ↺ ↻ to rotate · tap a name</div></div>`}
+let PV={k:1,x:0,y:0,base:1,ox:0,oy:0,rot:0,cx:0,cy:0};
+function drawPlan(){const svg=$("#fpsvg");if(!svg)return;const items=planItems(),k=PV.base*PV.k,g=$("#fpdraw");
+  const rc=Math.cos(PV.rot),rs=Math.sin(PV.rot),Rt=p=>{const dx=p[0]-PV.cx,dy=p[1]-PV.cy;return [PV.cx+dx*rc-dy*rs,PV.cy+dx*rs+dy*rc]};
+  const T=p=>{const q=Rt(p);return [PV.ox+q[0]*k+PV.x,PV.oy+q[1]*k+PV.y]};
+  const ww=Math.min(Math.max(k*.4,2),9),bg="#0f3366",ink="#fff";let h="",hw="",ho="",hd="";
+  const seen=[],once=l=>{const m=[(l.a[0]+l.b[0])/2,(l.a[1]+l.b[1])/2];if(seen.some(q=>Math.hypot(q[0]-m[0],q[1]-m[1])<1.2))return false;seen.push(m);return true};
+  const boxes=items.map(o=>{const ps=o.sh.walls.flatMap(w=>[w.a,w.b]);return [Math.min(...ps.map(p=>p[0])),Math.min(...ps.map(p=>p[1])),Math.max(...ps.map(p=>p[0])),Math.max(...ps.map(p=>p[1]))]});
+  const inside=(x,y,skip)=>boxes.some((b,i)=>i!==skip&&x>b[0]+.2&&x<b[2]-.2&&y>b[1]+.2&&y<b[3]-.2);
+  // grid follows the plan
+  $("#fpw").setAttribute("transform",`translate(${PV.ox+PV.x} ${PV.oy+PV.y}) scale(${k}) rotate(${PV.rot*180/Math.PI} ${PV.cx} ${PV.cy})`);
+  items.forEach(({sh},ri)=>{const c=T(center(sh)),cf=center(sh);
+    hw+=sh.walls.map(w=>{const a=T(w.a),b=T(w.b);return `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${ink}" stroke-width="${ww}" stroke-linecap="square"/>`}).join("");
+    (sh.openings||[]).filter(once).forEach(o=>{const a=T(o.a),b=T(o.b);ho+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${bg}" stroke-width="${ww+2}"/><line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${ink}" stroke-opacity=".7" stroke-width="1" stroke-dasharray="4 4"/>`});
+    (sh.doors||[]).filter(once).forEach(d=>{const a=T(d.a),b=T(d.b),dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1;let nx=-dy/len,ny=dx/len;
+      if(nx*(c[0]-(a[0]+b[0])/2)+ny*(c[1]-(a[1]+b[1])/2)<0){nx=-nx;ny=-ny}const e=[a[0]+nx*len,a[1]+ny*len];
+      const cross=dx*ny-dy*nx;ho+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${bg}" stroke-width="${ww+2}"/><line x1="${a[0]}" y1="${a[1]}" x2="${e[0]}" y2="${e[1]}" stroke="${ink}" stroke-width="1.5"/><path d="M${b[0]} ${b[1]}A${len} ${len} 0 0 ${cross>0?1:0} ${e[0]} ${e[1]}" fill="none" stroke="${ink}" stroke-opacity=".75" stroke-dasharray="3 3"/>`});
+    (sh.windows||[]).filter(once).forEach(w=>{const a=T(w.a),b=T(w.b),dx=b[0]-a[0],dy=b[1]-a[1],len=Math.hypot(dx,dy)||1,o=ww/2.5;ho+=`<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="${bg}" stroke-width="${ww}"/>`;
+      [-1,0,1].forEach(m=>{const ox=-dy/len*o*m,oy=dx/len*o*m;ho+=`<line x1="${a[0]+ox}" y1="${a[1]+oy}" x2="${b[0]+ox}" y2="${b[1]+oy}" stroke="${ink}" stroke-width=".8"/>`})});
+    sh.walls.forEach(w=>{const a=T(w.a),b=T(w.b),px=Math.hypot(b[0]-a[0],b[1]-a[1]);if(px<55)return;
+      {const mx=(w.a[0]+w.b[0])/2,my=(w.a[1]+w.b[1])/2,dx=w.b[0]-w.a[0],dy=w.b[1]-w.a[1],L=Math.hypot(dx,dy)||1;let ox=-dy/L,oy=dx/L;if(ox*(cf[0]-mx)+oy*(cf[1]-my)>0){ox=-ox;oy=-oy}if(inside(mx+ox*1.5,my+oy*1.5,ri))return}const m=[(a[0]+b[0])/2,(a[1]+b[1])/2];let nx=-(b[1]-a[1])/px,ny=(b[0]-a[0])/px;
+      if(nx*(c[0]-m[0])+ny*(c[1]-m[1])>0){nx=-nx;ny=-ny}let ang=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;if(ang>90)ang-=180;if(ang<-90)ang+=180;
+      hd+=`<text x="${m[0]+nx*(ww+9)}" y="${m[1]+ny*(ww+9)}" transform="rotate(${ang} ${m[0]+nx*(ww+9)} ${m[1]+ny*(ww+9)})" fill="#fff" fill-opacity=".85" font-size="10" font-family="JetBrains Mono,monospace" text-anchor="middle" dominant-baseline="middle">${ftin(Math.hypot(w.b[0]-w.a[0],w.b[1]-w.a[1]))}</text>`})});
+  h=hw+ho+hd;
+  items.forEach(({i,r,sh})=>{const c=T(center(sh)),nm=esc(r.name.toUpperCase()),w=Math.max(nm.length*7.6+26,74);
+    h+=`<g data-rename="${i}" style="cursor:pointer" transform="translate(${c[0]} ${c[1]})"><rect x="${-w/2}" y="-17" width="${w}" height="34" rx="6" fill="${bg}" fill-opacity=".88" stroke="#fff" stroke-opacity=".6"/><text y="-3" fill="#fff" font-size="12" font-weight="800" text-anchor="middle">${nm} ✎</text><text y="11" fill="#fff" fill-opacity=".85" font-size="10" font-family="JetBrains Mono,monospace" text-anchor="middle">${n0(r.sqft)} sq ft</text></g>`});
+  g.innerHTML=h;$("#fpw").setAttribute("transform",`translate(${PV.ox+PV.x} ${PV.oy+PV.y}) scale(${k}) rotate(${PV.rot*180/Math.PI} ${PV.cx} ${PV.cy})`)}
+function planFit(){if(fpMode==="3d"){view3dReset();return}const svg=$("#fpsvg");if(!svg)return;const items=planItems(),raw=items.flatMap(o=>o.sh.walls.flatMap(w=>[w.a,w.b]));if(!raw.length)return;
+  const cx=(Math.min(...raw.map(p=>p[0]))+Math.max(...raw.map(p=>p[0])))/2,cy=(Math.min(...raw.map(p=>p[1]))+Math.max(...raw.map(p=>p[1])))/2,rot=PV.rot||0,c=Math.cos(rot),s=Math.sin(rot);
+  const pts=raw.map(p=>{const dx=p[0]-cx,dy=p[1]-cy;return [cx+dx*c-dy*s,cy+dx*s+dy*c]});
+  const W=svg.clientWidth,H=svg.clientHeight,xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),lx=Math.min(...xs),hx=Math.max(...xs),ly=Math.min(...ys),hy=Math.max(...ys),m=50;
+  const sc=Math.min((W-2*m-50)/Math.max(hx-lx,1),(H-2*m-40)/Math.max(hy-ly,1));PV={k:1,x:0,y:0,base:sc,ox:(W-50-(hx-lx)*sc)/2-lx*sc,oy:(H-40-(hy-ly)*sc)/2-ly*sc,rot,cx,cy};drawPlan()}
+function zoomAt(f,cx,cy){const k0=PV.base*PV.k,nk=Math.min(Math.max(PV.k*f,.5),12);const k1=PV.base*nk;
+  // keep the point under the fingers still
+  PV.x=cx-PV.ox-(cx-PV.ox-PV.x)*k1/k0;PV.y=cy-PV.oy-(cy-PV.oy-PV.y)*k1/k0;PV.k=nk;drawPlan()}
+function initPlan(){const svg=$("#fpsvg");if(!svg||svg._init)return;svg._init=1;planFit();
+  const pts=new Map();let last=null,lastAng=0,lastTap=0,moved=false;
+  const rel=e=>{const b=svg.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]};
+  let downLabel=null;
+  svg.addEventListener("pointerdown",e=>{downLabel=e.target.closest&&e.target.closest("[data-rename]");svg.setPointerCapture(e.pointerId);pts.set(e.pointerId,rel(e));moved=false;last=null});
+  svg.addEventListener("pointermove",e=>{if(!pts.has(e.pointerId))return;const p=rel(e),prev=pts.get(e.pointerId);pts.set(e.pointerId,p);
+    if(pts.size===1){const dx=p[0]-prev[0],dy=p[1]-prev[1];if(Math.abs(dx)+Math.abs(dy)>1)moved=true;PV.x+=dx;PV.y+=dy;drawPlan()}
+    else if(pts.size===2){moved=true;const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),c=[(a[0]+b[0])/2,(a[1]+b[1])/2],ang=Math.atan2(b[1]-a[1],b[0]-a[0]);
+      if(last){let da=ang-lastAng;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;if(Math.abs(da)<.5){PV.rot+=da}zoomAt(d/last,c[0],c[1])}last=d;lastAng=ang}});
+  const up=e=>{pts.delete(e.pointerId);if(pts.size<2)last=null;
+    if(!moved&&pts.size===0){if(downLabel){const g=downLabel;downLabel=null;renameIx=+g.dataset.rename;openRename();return}
+      const now=Date.now();if(now-lastTap<320){planFit();lastTap=0}else lastTap=now}};
+  svg.addEventListener("pointerup",up);svg.addEventListener("pointercancel",e=>{pts.delete(e.pointerId);last=null});
+  svg.addEventListener("wheel",e=>{e.preventDefault();const p=rel(e);zoomAt(e.deltaY<0?1.12:1/1.12,p[0],p[1])},{passive:false});
+  addEventListener("resize",()=>{if($("#fpsvg"))planFit()});
+}
+
+// ---------- 3D model (from the same straightened walls as the blueprint) ----------
+const FCOL={"Laminate":"#b98b5e","Vinyl plank":"#a88563","Engineered hardwood":"#9b6a3f","Solid hardwood":"#8a5a33","Tile":"#c9ccd1","Large format tile":"#dcdde0","Carpet":"#b7a99a","Refinish (sand & varnish)":"#c08a52"};
+let V3={yaw:-.6,pitch:.8,dist:40,tx:0,tz:0,ty:0,eyeH:0},labels3d=[];
+function build3d(){const items=planItems(),polys=[];
+  const feats=items.flatMap(({sh})=>[...(sh.doors||[]).map(d=>({l:d,k:"door"})),...(sh.openings||[]).map(d=>({l:d,k:"open"})),...(sh.windows||[]).map(d=>({l:d,k:"win"}))]);
+  items.forEach(({r,sh})=>{const H=sh.height||8;
+    // floor
+    let fl=sh.floor&&sh.floor.length>=3?sh.floor:null;if(!fl){const ps=sh.walls.flatMap(w=>[w.a,w.b]),xs=ps.map(p=>p[0]),ys=ps.map(p=>p[1]);fl=[[Math.min(...xs),Math.min(...ys)],[Math.max(...xs),Math.min(...ys)],[Math.max(...xs),Math.max(...ys)],[Math.min(...xs),Math.max(...ys)]]}
+    polys.push({pts:fl.map(p=>[p[0],0,p[1]]),fill:FCOL[r.floor]||"#d9d4cc",floor:1,name:r.name,c:center(sh)});
+    sh.walls.forEach(w=>{const dx=w.b[0]-w.a[0],dy=w.b[1]-w.a[1],L=Math.hypot(dx,dy);if(L<.05)return;const ux=dx/L,uy=dy/L;
+      const on=feats.filter(f=>{const m=[(f.l.a[0]+f.l.b[0])/2,(f.l.a[1]+f.l.b[1])/2],t=(m[0]-w.a[0])*ux+(m[1]-w.a[1])*uy,dist=Math.abs((m[0]-w.a[0])*uy-(m[1]-w.a[1])*ux);return dist<.4&&t>0&&t<L})
+        .map(f=>{const t1=(f.l.a[0]-w.a[0])*ux+(f.l.a[1]-w.a[1])*uy,t2=(f.l.b[0]-w.a[0])*ux+(f.l.b[1]-w.a[1])*uy;return {s:Math.max(0,Math.min(t1,t2)),e:Math.min(L,Math.max(t1,t2)),k:f.k}}).sort((p,q)=>p.s-q.s);
+      const P=(t,y)=>[w.a[0]+ux*t,y,w.a[1]+uy*t],nrm=[-uy,0,ux];
+      const quad=(t0,t1,y0,y1,glass)=>{if(t1-t0<.02||y1-y0<.02)return;polys.push({pts:[P(t0,y0),P(t1,y0),P(t1,y1),P(t0,y1)],n:nrm,glass})};
+      let cur=0;on.forEach(f=>{if(f.s<cur)return;quad(cur,f.s,0,H);
+        if(f.k==="door")quad(f.s,f.e,6.67,H);else if(f.k==="open")quad(f.s,f.e,7,H);else{quad(f.s,f.e,0,3);quad(f.s,f.e,6.5,H);quad(f.s,f.e,3,6.5,1)}cur=f.e});
+      quad(cur,L,0,H)})});
+  return {polys,items}}
+function view3dReset(){const items=planItems(),pts=items.flatMap(o=>o.sh.walls.flatMap(w=>[w.a,w.b]));if(!pts.length)return;const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+  V3={yaw:-.6,pitch:.8,ty:0,eyeH:0,dist:Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...ys)-Math.min(...ys))*1.5+10,tx:(Math.min(...xs)+Math.max(...xs))/2,tz:(Math.min(...ys)+Math.max(...ys))/2};draw3d()}
+function draw3d(){const cv=$("#fp3d");if(!cv)return;const dpr=devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;if(cv.width!==W*dpr){cv.width=W*dpr;cv.height=H*dpr}
+  const g=cv.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);
+  const sky=g.createLinearGradient(0,0,0,H);sky.addColorStop(0,"#1d4f8f");sky.addColorStop(1,"#0b2850");g.fillStyle=sky;g.fillRect(0,0,W,H);
+  const {polys}=build3d();
+  const cp=Math.cos(V3.pitch),eye=[V3.tx+V3.dist*cp*Math.sin(V3.yaw),V3.ty+V3.dist*Math.sin(V3.pitch),V3.tz+V3.dist*cp*Math.cos(V3.yaw)];
+  const tgt=[V3.tx,V3.ty,V3.tz];if(eye[1]<1.5)eye[1]=1.5;   // never below the floor
+  const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],nrm=a=>{const l=Math.hypot(...a)||1;return a.map(v=>v/l)},cr=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+  const f=nrm(sub(tgt,eye)),r=nrm(cr(f,[0,1,0])),u=cr(r,f),F=Math.min(W,H)*1.1,NEAR=.25;
+  const toCam=p=>{const d=sub(p,eye);return [dot(d,r),dot(d,u),dot(d,f)]};
+  const clip=ps=>{const out=[];for(let i=0;i<ps.length;i++){const a=ps[i],b=ps[(i+1)%ps.length],ai=a[2]>=NEAR,bi=b[2]>=NEAR;if(ai)out.push(a);if(ai!==bi){const t=(NEAR-a[2])/(b[2]-a[2]);out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,NEAR])}}return out};
+  const proj=c=>[W/2+c[0]*F/c[2],H/2-c[1]*F/c[2]];
+  const light=nrm([.4,.8,.3]);
+  const list=[];polys.forEach(pl=>{const cam=clip(pl.pts.map(toCam));if(cam.length<3)return;const depth=cam.reduce((t,c)=>t+c[2],0)/cam.length;list.push({pl,scr:cam.map(proj),depth})});
+  list.sort((a,b)=>(b.pl.floor?1e6:0)+b.depth-((a.pl.floor?1e6:0)+a.depth));
+  list.forEach(({pl,scr})=>{g.beginPath();scr.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();
+    if(pl.floor){g.fillStyle=pl.fill;g.fill();g.strokeStyle="#0003";g.lineWidth=1;g.stroke();return}
+    if(pl.glass){g.fillStyle="rgba(140,200,255,.35)";g.fill();g.strokeStyle="#cfe9ff";g.lineWidth=1;g.stroke();return}
+    const sh=.55+.45*Math.abs(dot(pl.n,light)),c=Math.round(236*sh),c2=Math.round(230*sh),c3=Math.round(222*sh);g.fillStyle=`rgb(${c},${c2},${c3})`;g.fill();g.strokeStyle="#00000055";g.lineWidth=1;g.stroke()});
+  // room names on the floors
+  labels3d=[];polys.filter(p=>p.floor).forEach(p=>{const c=toCam([p.c[0],.1,p.c[1]]);if(c[2]<NEAR)return;const s=proj(c),t=p.name.toUpperCase();g.font="800 12px -apple-system,system-ui,sans-serif";const w=g.measureText(t).width+16;
+    g.fillStyle="#0b2850dd";g.strokeStyle="#fff";g.lineWidth=1;g.beginPath();g.roundRect(s[0]-w/2,s[1]-12,w,24,6);g.fill();g.stroke();g.fillStyle="#fff";g.textAlign="center";g.textBaseline="middle";g.fillText(t,s[0],s[1]);labels3d.push({x:s[0]-w/2,y:s[1]-14,w,h:28,c:p.c})});
+  if(V3.eyeH){g.font="600 13px -apple-system,system-ui,sans-serif";g.fillStyle="#fff";g.textAlign="left";g.fillText("Inside view · drag to look around · ⤢ for overview",12,20)}
+}
+function init3d(){const cv=$("#fp3d");if(!cv||cv._init)return;cv._init=1;view3dReset();
+  const pts=new Map();let last=null,lastMid=null;
+  const rel=e=>{const b=cv.getBoundingClientRect();return [e.clientX-b.left,e.clientY-b.top]};
+  let downAt=null,movedFar=false;
+  cv.addEventListener("pointerdown",e=>{cv.setPointerCapture(e.pointerId);const p=rel(e);pts.set(e.pointerId,p);last=null;lastMid=null;downAt=p;movedFar=false});
+  cv.addEventListener("pointermove",e=>{if(!pts.has(e.pointerId))return;const p=rel(e),prev=pts.get(e.pointerId);pts.set(e.pointerId,p);
+    if(downAt&&Math.hypot(p[0]-downAt[0],p[1]-downAt[1])>6)movedFar=true;
+    if(pts.size===1){V3.yaw-=(p[0]-prev[0])*.008;V3.pitch=Math.min(1.5,Math.max(.05,V3.pitch+(p[1]-prev[1])*.006));draw3d()}
+    else if(pts.size===2){const [a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]),m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+      if(last){V3.dist=Math.min(400,Math.max(1,V3.dist*last/d))}
+      if(lastMid){const s=V3.dist/600,dx=m[0]-lastMid[0],dy=m[1]-lastMid[1],cy=Math.cos(V3.yaw),sy=Math.sin(V3.yaw);V3.tx-=(dx*cy+dy*sy)*s*2;V3.tz-=(-dx*sy+dy*cy)*s*2}
+      last=d;lastMid=m;draw3d()}});
+  const end=e=>{pts.delete(e.pointerId);last=null;lastMid=null};
+  cv.addEventListener("pointerup",e=>{const p=rel(e);if(!movedFar&&pts.size<=1){const hit=labels3d.find(l=>p[0]>=l.x&&p[0]<=l.x+l.w&&p[1]>=l.y&&p[1]<=l.y+l.h);
+    if(hit){V3={...V3,tx:hit.c[0],tz:hit.c[1],ty:5,eyeH:1,dist:.6,pitch:.05};draw3d()}}end(e)});cv.addEventListener("pointercancel",end);
+  cv.addEventListener("wheel",e=>{e.preventDefault();V3.dist=Math.min(400,Math.max(1,V3.dist*(e.deltaY>0?1.12:1/1.12)));draw3d()},{passive:false});
+  addEventListener("resize",()=>{if($("#fp3d"))draw3d()});
+}
+
+// ---------- Demo jobs: always there in the preview so there's something to test with ----------
+function houseRooms(names,floors){const L=(ax,ay,bx,by)=>({a:[ax,ay],b:[bx,by]}),rect=(x0,y0,x1,y1)=>[L(x0,y0,x1,y0),L(x1,y0,x1,y1),L(x1,y1,x0,y1),L(x0,y1,x0,y0)];
+  const plan=[{box:[0,0,16,14],doors:[L(3,14,6,14)],open:[L(16,4,16,7.5)],win:[L(5,0,10,0)]},{box:[16,0,28,12],doors:[],open:[L(16,4,16,7.5)],win:[L(20,0,24,0)]},
+    {box:[0,14,12,26],doors:[L(3,14,6,14),L(12,16,12,18.5)],open:[],win:[L(0,18,0,22)]},{box:[12,14,20,22],doors:[L(12,16,12,18.5)],open:[],win:[L(20,17,20,19)]}];
+  const counted=[];return plan.map((R,i)=>{const [x0,y0,x1,y1]=R.box,w=x1-x0,h=y1-y0,r=newRoom(names[i],floors[i]);r.len=w;r.wid=h;r.sqft=w*h;r.perim=2*(w+h);
+    r.frames=R.doors.filter(d=>{const m=[(d.a[0]+d.b[0])/2,(d.a[1]+d.b[1])/2];if(counted.some(q=>Math.hypot(q[0]-m[0],q[1]-m[1])<1.2))return false;counted.push(m);return true}).length;
+    r.open=+[...R.doors,...R.open].reduce((t,d)=>t+Math.hypot(d.b[0]-d.a[0],d.b[1]-d.a[1]),0).toFixed(1);r.fromScan=true;r.shape={walls:rect(x0,y0,x1,y1),doors:R.doors,openings:R.open,windows:R.win};return r})}
+function demoJobs(){const now=Date.now(),J=(no,kind,status,days,cust,rooms,more)=>({id:"demo-"+no,demo:true,no,kind,status,created:now-days*DAY,cust,rooms,extras:[],supply:S.rates.supply,disc:0,notes:"",...more});
+  const R=(name,floor,len,wid,o)=>{const r=newRoom(name,floor);r.len=len;r.wid=wid;r.sqft=+(len*wid).toFixed(1);r.perim=+(2*(len+wid)).toFixed(1);return Object.assign(r,o||{})};
+  const scanned=houseRooms(["Living room","Kitchen","Bedroom","Bathroom"],["Engineered hardwood","Tile","Carpet","Tile"]);
+  scanned.forEach(r=>{r.newBB=true});scanned[0].qr=true;scanned[0].xw=[1];scanned[1].remove=true;scanned[3].level=true;
+  return [
+    J(9001,"Estimate","Sent",3,{name:"Sarah Thompson",phone:"416-555-0142",email:"sarah.t@example.com",address:"42 Maple Ave, Toronto"},[
+      R("Living room","Laminate",16,14,{frames:2,open:5.3,newBB:true,qr:true,trans:1}),
+      R("Kitchen","Tile",12,12,{frames:1,open:2.7,remove:true,level:true,trans:1}),
+      R("Hallway","Vinyl plank",12,4,{frames:3,open:8,newBB:true})],{sentDate:now-3*DAY,rep:true,repPct:5}),
+    J(9002,"Estimate","Draft",1,{name:"Mike Chen",phone:"647-555-0177",email:"mike.chen@example.com",address:"1205-88 Queen St E, Toronto"},[
+      R("Bedroom","Carpet",12,11,{frames:1,open:2.7,closets:1,remove:true}),
+      R("Primary bedroom","Carpet",14,13,{frames:2,open:5.3,closets:2,remove:true}),
+      Object.assign(newRoom("Stairs","Carpet"),{steps:13,top:true,risers:true})]),
+    J(9003,"Estimate","Accepted",9,{name:"Patel family",phone:"905-555-0113",email:"patel.home@example.com",address:"17 Birch Cres, Mississauga"},[
+      R("Living / dining","Refinish (sand & varnish)",20,18,{frames:2,open:5.3}),
+      R("Den","Refinish (sand & varnish)",11,10,{frames:1,open:2.7,newBB:true})],{supply:true,disc:5,extras:[{t:"Move furniture",a:150}],notes:"Two coats of satin finish. Allow 24 h before walking on it."}),
+    J(9004,"Estimate","Draft",0,{name:"Daniel Roy",phone:"416-555-0190",email:"d.roy@example.com",address:"9 Cedar Lane, Toronto"},scanned,{notes:"Scanned with LiDAR. Short wall beside the patio glass added by hand."}),
+    J(9101,"Invoice","Paid",6,{name:"Patel family",phone:"905-555-0113",email:"patel.home@example.com",address:"17 Birch Cres, Mississauga"},[
+      R("Living / dining","Refinish (sand & varnish)",20,18,{frames:2,open:5.3}),
+      R("Den","Refinish (sand & varnish)",11,10,{frames:1,open:2.7,newBB:true})],{supply:true,disc:5,extras:[{t:"Move furniture",a:150}],fromEst:9003,sentDate:now-6*DAY,remLog:[]}),
+    J(9102,"Invoice","Sent",20,{name:"Laura Gomez",phone:"416-555-0168",email:"laura.g@example.com",address:"230 Elm St, Toronto"},[
+      R("Basement rec room","Vinyl plank",24,16,{frames:2,open:5.3,newBB:true,remove:true,level:true})],{sentDate:now-20*DAY,remLog:[]})]}
+function ensureDemo(force){if(force)S.jobs=S.jobs.filter(j=>!j.demo);if(!S.jobs.some(j=>j.demo)){S.jobs.push(...demoJobs());save()}}
+
+// ---------- File cabinet: Quotes / Invoices / Archived invoices ----------
+const DRAWERS=[["quotes","Quotes","Every estimate",j=>j.kind==="Estimate"],["invoices","Invoices","Invoices in use",j=>j.kind==="Invoice"&&!j.archived],["archived","Archived invoices","Paid and put away",j=>j.kind==="Invoice"&&j.archived]];
+function cabinetView(){
+  if(!drawer){return `<header><h1>File cabinet</h1></header>
+  <p class="note" style="margin:0 28px 6px">Everything you've quoted and invoiced, filed away. Tap a drawer to open it.</p>
+  <div style="margin:14px 22px;padding:14px 14px 18px;border-radius:14px;background:linear-gradient(180deg,light-dark(#cfd6dd,#3a424b),light-dark(#b9c2cb,#2c333b));box-shadow:0 10px 24px #0003,inset 0 1px 0 #fff6">
+  ${DRAWERS.map(([k,t,sub,f])=>{const n=S.jobs.filter(f).length;return `<button class="drawer" data-drawer="${k}"><span class="dl"><b>${t}</b><small>${sub}</small></span><span class="handle"></span><span class="cnt">${n}</span></button>`}).join("")}
+  <div style="height:10px;margin:6px 26px 0;border-radius:0 0 6px 6px;background:#0002"></div></div>`}
+  const [k,t,sub,f]=DRAWERS.find(d=>d[0]===drawer),js=S.jobs.filter(f).sort((a,b)=>b.created-a.created);
+  const groups=[];js.forEach(j=>{const m=new Date(j.created).toLocaleDateString("en-CA",{month:"long",year:"numeric"});let g=groups.find(x=>x.m===m);if(!g)groups.push(g={m,js:[]});g.js.push(j)});
+  return `<header><button class="back" data-act="cabBack">‹ File cabinet</button><h1 style="font-size:20px;text-align:center">${t}</h1><span style="width:90px"></span></header>
+  <div class="sec" style="margin-top:4px"><div class="list"><div class="row"><span style="color:var(--sub)">🔎</span><input type="text" id="cabSearch" placeholder="Search name, address or number"></div></div></div>
+  ${groups.length?groups.map(g=>`<div class="sec cabgrp"><h3>${g.m} · ${g.js.length}</h3><div class="list">${g.js.map(jobRow).join("")}</div></div>`).join(""):`<div class="empty">${k==="archived"?"No archived invoices yet.<br>Press and hold a paid invoice to archive it.":"Nothing filed here yet."}</div>`}
+  <p class="note" style="text-align:center">${k==="archived"?"Press and hold an invoice to bring it back.":k==="invoices"?"Press and hold an invoice to archive it.":"Press and hold a quote to delete it."}</p>`}
+
+function setPath(path,val){
+  let o,ks=path.split(".");
+  if(ks[0]==="J"){const j=job();if(!j.rates)j.rates=JSON.parse(JSON.stringify(S.rates));o=j.rates;ks.shift()}
+  else if(ks[0]==="R"){o=S.rates;ks.shift()}else if(ks[0]==="r"){o=job().rooms[roomIx];ks.shift()}else o=job();
+  for(let i=0;i<ks.length-1;i++)o=o[ks[i]];
+  const k=ks.at(-1),old=o[k];
+  o[k]=typeof old==="number"?(parseFloat(String(val).replace(",","."))||0):val;
+  if(path==="r.installRate"||path==="r.materialRate")o[k]=parseFloat(String(val).replace(",","."))||0;
+  if(path==="r.len"||path==="r.wid"){o[k]=parseFloat(String(val).replace(",","."))||0;o.sqft=+((o.len||0)*(o.wid||0)).toFixed(1);o.perim=+(2*((o.len||0)+(o.wid||0))).toFixed(1)}
+  if(path==="r.frames")o.open=Math.max(0,+(o.open+(val-old)*rfor(job()).door).toFixed(2));
+  save();
+}
+
+document.addEventListener("click",e=>{
+  const t=e.target.closest("button,[data-open],[data-room]");if(!t)return;const d=t.dataset;
+  if(e.target===$("#sheet")){closeSheet();return}
+  if(d.tab){if(d.tab==="cabinet"&&tab==="cabinet")drawer=null;if(d.tab!=="jobs")fromCab=false;tab=d.tab;render();scrollTo(0,0);return}
+  if(d.filter){filter=d.filter;render();return}
+  if(d.drawer){drawer=d.drawer;render();scrollTo(0,0);return}
+  if(d.open){if(tab==="cabinet"){fromCab=true;tab="jobs"}cur=d.open;prices=false;const j=job();step=j.rooms.length?3:0;roomIx=null;render();scrollTo(0,0);return}
+  if(d.step){step=+d.step;render();scrollTo(0,0);return}
+  if(d.room){roomIx=+d.room;render();scrollTo(0,0);return}
+  if(d.inc||d.dec){const k=d.inc||d.dec,r=job().rooms[roomIx],f=k.split(".")[1];const v=Math.max(0,r[f]+(d.inc?1:-1));setPath(k,v);render();return}
+  if(d.inc2||d.dec2){S.rates.rem.max=Math.max(1,Math.min(10,S.rates.rem.max+(d.inc2?1:-1)));save();render();return}
+  if(d.remsend){if(!S.pro){openSheet(paywall());return}openSheet(remDraftView(job(),d.remsend));return}
+  if(d.remok){const j=job();(j.remLog||(j.remLog=[])).push({date:Date.now(),sent:true,ch:d.remok});save();closeSheet();render();toast(`Reminder sent. I'll ask again in ${remDays(j)} days if unpaid.`);return}
+  if(d.numreset){const k=d.numreset,n=parseInt(numStart[k]);if(!(n>0)){toast("Type the number to start at first");return}
+    openSheet(`<div style="padding:22px 16px 6px;text-align:center"><h1 style="font-size:22px;margin:0 0 6px">Restart numbering?</h1><p style="color:var(--sub);margin:0">The next ${k.toLowerCase()} will be #${n} and the count goes up from there.<br><b>Nothing is deleted.</b> All your saved estimates and invoices stay.</p></div><button class="big" data-numok="${k}">Start ${k.toLowerCase()}s at #${n}</button><button class="big" style="background:var(--card);color:var(--ink);margin-top:0" data-act="close">Cancel</button>`);return}
+  if(d.numok){const k=d.numok,n=parseInt(numStart[k]);if(k==="Estimate")S.num.est=n;else S.num.inv=n;numStart[k]="";save();closeSheet();render();toast(`Next ${k.toLowerCase()}: #${peekNo(k)}`);return}
+  if(d.mat){if(d.mat==="Print"){closeSheet();openViewer(job(),"mat");return}openSheet(matView(job(),d.mat));return}
+  if(d.roomdelok){job().rooms.splice(+d.roomdelok,1);save();closeSheet();render();toast("Area deleted");return}
+  if(d.arcok){const j=S.jobs.find(x=>x.id===d.arcok);if(j){j.archived=true;save()}closeSheet();render();toast("Archived · it's in the File cabinet");return}
+  if(d.unarcok){const j=S.jobs.find(x=>x.id===d.unarcok);if(j){j.archived=false;save()}closeSheet();render();toast("Back in Invoices");return}
+  if(d.delok){S.jobs=S.jobs.filter(j=>j.id!==d.delok);save();closeSheet();render();toast("Deleted");return}
+  if(d.delxw!==undefined){job().rooms[roomIx].xw.splice(+d.delxw,1);save();render();return}
+  if(d.fpmode){fpMode=d.fpmode;render();return}
+  if(d.rename!==undefined){renameIx=+d.rename;openRename();return}
+  if(d.quick){const i=$("#rnInput");if(i)i.value=d.quick;if(renameIx!=null){job().rooms[renameIx].name=d.quick;save()}closeSheet();render();return}
+  if(d.delx){job().extras.splice(+d.delx,1);save();render();return}
+  if(d.plan){plan=d.plan;$("#sheet").classList.contains("open")?openSheet(paywall()):render();return}
+  if(d.send){if(!S.pro){openSheet(paywall());return}const j=job();if(j.status==="Draft"&&d.send!=="Print")j.status="Sent";if(j.kind==="Invoice"&&(d.send==="Email"||d.send==="Text")&&!j.sentDate)j.sentDate=Date.now();save();render();if(d.send==="Print"){openViewer(j,"doc");return}openSheet(docView(j,d.send));return}
+  const A=d.act;
+  if(A==="new"){const no=takeNo("Estimate");const j={id:uid(),no,kind:"Estimate",status:"Draft",created:Date.now(),cust:{name:"",phone:"",email:"",address:""},rooms:[],extras:[],supply:S.rates.supply,disc:0,notes:""};S.jobs.unshift(j);save();cur=j.id;step=0;roomIx=null;render();scrollTo(0,0)}
+  if(A==="home"){cur=null;roomIx=null;prices=false;fp=false;if(fromCab){tab="cabinet";fromCab=false}render()}
+  if(A==="cabBack"){drawer=null;render();scrollTo(0,0);return}
+  if(A==="openPrices"){prices=true;showAllPrices=!job().rooms.length;render();scrollTo(0,0)}
+  if(A==="closePrices"){prices=false;render();scrollTo(0,0)}
+  if(A==="resetJobRates"){delete job().rates;save();render();toast("Back to your standard rates")}
+  if(A==="roomRateReset"){const r=job().rooms[roomIx];delete r.installRate;delete r.materialRate;save();render()}
+  if(A==="rooms"){roomIx=null;render()}
+  if(A==="addRoom"){const j=job();j.rooms.push(newRoom("Room "+(j.rooms.length+1),NONE));save();roomIx=j.rooms.length-1;render();scrollTo(0,0)}
+  if(A==="addStairs"){const j=job(),r=newRoom("Stairs",NONE);j.rooms.push(r);save();roomIx=j.rooms.length-1;render();scrollTo(0,0)}
+  if(A==="delRoom"){job().rooms.splice(roomIx,1);roomIx=null;save();render()}
+  if(A==="addExtra"){job().extras.push({t:"",a:0});save();render()}
+  if(A==="invoice"){if(!S.pro){openSheet(paywall());return}const est=job(),inv=JSON.parse(JSON.stringify(est));inv.id=uid();inv.no=takeNo("Invoice");inv.kind="Invoice";inv.status="Draft";delete inv.sentDate;inv.remLog=[];inv.created=Date.now();S.jobs.unshift(inv);if(["Draft","Sent"].includes(est.status))est.status="Accepted";save();render();toast(`Invoice #${inv.no} created — see Jobs → Invoices`)}
+  if(A==="delJob"){S.jobs=S.jobs.filter(j=>j.id!==cur);cur=null;save();render()}
+  if(A==="subscribe"){S.pro=true;save();closeSheet();render();toast("Pro unlocked (test — no charge)")}
+  if(A==="unpro"){S.pro=false;save();render()}
+  if(A==="close")closeSheet();
+  if(A==="openPlan"){fp=true;render();return}
+  if(A==="closePlan"){fp=false;render();scrollTo(0,0);return}
+  if(A==="planFit"){planFit();return}
+  if(A==="rotL"||A==="rotR"){const d=A==="rotR"?1:-1;if(fpMode==="3d"){V3.yaw-=d*Math.PI/4;draw3d()}else{PV.rot+=d*Math.PI/2;planFit()}return}
+  if(A==="planList"){openSheet(`<header><button class="back" data-act="close">Done</button><h1 style="font-size:18px;text-align:center">Rename rooms</h1><span style="width:50px"></span></header><div class="sec"><div class="list">${job().rooms.map((r,i)=>`<button class="btnrow" style="color:var(--ink);display:flex;justify-content:space-between" data-rename="${i}"><span>${esc(r.name)}</span><span style="color:var(--sub)">${n0(r.sqft)} sq ft ✎</span></button>`).join("")}</div></div>`);return}
+  if(A==="renameSave"){const v=($("#rnInput")||{}).value?.trim();if(v&&renameIx!=null){job().rooms[renameIx].name=v;save()}closeSheet();render();return}
+  if(A==="sampleScan"){sampleScan();return}
+  if(A==="demoReset"){ensureDemo(true);render();toast("Demo jobs restored");return}
+  if(A==="addXW"){const r=job().rooms[roomIx];(r.xw||(r.xw=[])).push(0);save();render();setTimeout(()=>{const ins=document.querySelectorAll('[data-k^="r.xw."]');ins[ins.length-1]?.focus()},50);return}
+  if(A==="shareApp"){const t="I quote my flooring jobs with TradeScan Floors: scan the room with your iPhone and the quote, materials list and invoice build themselves. Search \"TradeScan Floors\" on the App Store.";
+    openSheet(`<header><button class="back" data-act="close">Close</button><h1 style="font-size:18px;text-align:center">Tell a contractor</h1><button class="back" data-act="copyShare">Copy</button></header><div class="sec"><div class="list"><div class="row"><span class="l" id="shareTxt">${esc(t)}</span></div></div><p class="note">In the App Store app this opens the share menu (Messages, WhatsApp, email…).</p></div>`)}
+  if(A==="copyShare"){navigator.clipboard?.writeText($("#shareTxt").innerText).then(()=>toast("Copied"),()=>toast("Copy not allowed here"))}
+  if(A==="enterApp"){const sp=$("#splash");sp.classList.add("gone");setTimeout(()=>sp.remove(),500);return}
+  if(A==="matLocked"){openSheet(paywall());return}
+  if(A==="matOpen"){openSheet(matListView(job()));return}
+  if(A==="matMenu"){if(!S.pro){openSheet(paywall());return}openSheet(`<div style="padding:18px 16px 4px;text-align:center"><h1 style="font-size:22px;margin:0">Materials list</h1><p style="color:var(--sub);margin:4px 0 0">Send it to anyone or print it.</p></div><div class="tiles">${[["Email","✉️","Email"],["Text","💬","Text"],["Save PDF / share","📄","Save PDF"],["Print","🖨️","Print"]].map(([k,i,l])=>`<button class="tile-btn" data-mat="${k}"><span>${i}</span>${l}</button>`).join("")}</div><button class="btnrow" style="text-align:center;color:var(--sub)" data-act="close">Cancel</button>`)}
+  if(A==="custView")openSheet(custView(job()));
+  if(A==="custAccept"||A==="custDecline"){const j=job(),acc=A==="custAccept";j.status=acc?"Accepted":"Declined";save();closeSheet();cur=null;roomIx=null;prices=false;tab="jobs";render();setTimeout(()=>banner(j,acc),900)}
+  if(A==="remAlert")openSheet(alertView(job()));
+  if(A==="remAbort"||A==="remCancel"){const j=job();(j.remLog||(j.remLog=[])).push({date:Date.now(),sent:false,ch:""});save();closeSheet();render();toast("Not sent. I'll ask again in "+remDays(j)+" days.")}
+  if(A==="remTest"){const j=job(),due=remDue(j);const shift=due-Date.now()+60000;j.sentDate-=shift;(j.remLog||[]).forEach(e=>e.date-=shift);save();render();openSheet(alertView(j))}
+  if(A==="remWordReset"){const d0=defRates().rem;Object.assign(S.rates.rem,{subj:d0.subj,email:d0.email,text:d0.text});save();render();toast("Wording reset")}
+  if(A==="vClose"){$("#viewer").classList.remove("open");return}
+  if(A==="vPrint"){toast("Opening the printer… (in the app: iPhone print options, then Print)");return}
+  if(A==="copyDoc"){const txt=document.querySelector(".doc").innerText;navigator.clipboard?.writeText(txt).then(()=>toast("Copied"),()=>toast("Copy not allowed here"))}
+  if(A==="resetRates"){const biz=S.rates.biz;S.rates=defRates();S.rates.biz=biz;save();render();toast("Rates reset")}
+});
+$("#sheet").addEventListener("click",e=>{if(e.target.id==="sheet")closeSheet()});
+// Number boxes: cursor goes to the right end when tapped
+const toEnd=e=>{const t=e.target;if(t.tagName!=="INPUT"||!/decimal|numeric/.test(t.inputMode||""))return;
+  const go=()=>{try{const n=t.value.length;t.setSelectionRange(n,n)}catch(x){}};go();setTimeout(go,0);setTimeout(go,60)};
+document.addEventListener("focusin",toEnd);
+document.addEventListener("touchstart",()=>{},{passive:true}); // lets buttons show the pressed look on iPhone
+document.addEventListener("pointerup",e=>{if(document.activeElement===e.target)toEnd(e)});
+// Press and hold a job in the list to delete it
+let holdT=null,held=false;
+const askDelete=id=>{const j=S.jobs.find(x=>x.id===id);if(!j)return;
+  if(j.kind==="Invoice"){const unpaid=j.status!=="Paid";
+    if(j.archived){openSheet(`<div style="padding:22px 16px 6px;text-align:center"><h1 style="font-size:22px;margin:0 0 6px">Bring back Invoice #${j.no}${j.cust.name?" for "+esc(j.cust.name):""}?</h1><p style="color:var(--sub);margin:0">It goes back to your Invoices list.</p></div><button class="big" data-unarcok="${j.id}">Yes, unarchive</button><button class="big" style="background:var(--card);color:var(--ink);margin-top:0" data-act="close">No</button>`);return}
+    openSheet(`<div style="padding:22px 16px 6px;text-align:center"><h1 style="font-size:22px;margin:0 0 6px">Archive Invoice #${j.no}${j.cust.name?" for "+esc(j.cust.name):""}?</h1><p style="color:var(--sub);margin:0">It moves to File cabinet › Archived invoices. Nothing is deleted, and you can bring it back any time.${unpaid?"<br><b>This invoice isn't marked Paid</b>, so its payment reminders stop while it's archived.":""}</p></div><button class="big" data-arcok="${j.id}">📦 Yes, archive</button><button class="big" style="background:var(--card);color:var(--ink);margin-top:0" data-act="close">No</button>`);return}
+  openSheet(`<div style="padding:22px 16px 6px;text-align:center"><h1 style="font-size:22px;margin:0 0 6px">Delete ${j.kind} #${j.no}${j.cust.name?" for "+esc(j.cust.name):""}?</h1><p style="color:var(--sub);margin:0">This can't be undone. Your estimate and invoice numbers keep counting up.</p></div><button class="big" style="background:var(--bad)" data-delok="${j.id}">Yes, delete</button><button class="big" style="background:var(--card);color:var(--ink);margin-top:0" data-act="close">No</button>`)};
+let pressed=null;
+const unpress=()=>{clearTimeout(holdT);if(pressed){const r=pressed;pressed=null;setTimeout(()=>r.classList.remove("press","held"),held?250:0)}};
+const askRoomDelete=i=>{const r=job()&&job().rooms[i];if(!r)return;
+  openSheet(`<div style="padding:22px 16px 6px;text-align:center"><h1 style="font-size:22px;margin:0 0 6px">Delete ${esc(r.name)}?</h1><p style="color:var(--sub);margin:0">This takes the area off the quote. It can't be undone.</p></div><button class="big" style="background:var(--bad);box-shadow:none" data-roomdelok="${i}">Yes, delete</button><button class="big" style="background:var(--card);color:var(--ink);margin-top:0;box-shadow:none" data-act="close">No</button>`)};
+document.addEventListener("pointerdown",e=>{const r=e.target.closest("[data-open],[data-room]");if(!r||(tab!=="jobs"&&tab!=="cabinet"))return;
+  const isRoom=r.dataset.room!==undefined;if(isRoom?!(tab==="jobs"&&cur&&step===1&&roomIx===null):(tab==="jobs"&&cur))return;held=false;clearTimeout(holdT);
+  pressed=r;r.classList.add("press");
+  holdT=setTimeout(()=>{held=true;r.classList.add("held");if(navigator.vibrate)try{navigator.vibrate(20)}catch(x){};setTimeout(()=>isRoom?askRoomDelete(+r.dataset.room):askDelete(r.dataset.open),120)},700)});
+["pointerup","pointercancel","scroll"].forEach(ev=>document.addEventListener(ev,unpress,true));
+document.addEventListener("pointermove",e=>{if(pressed&&!pressed.contains(document.elementFromPoint(e.clientX,e.clientY)))unpress()},true);
+document.addEventListener("contextmenu",e=>{if(e.target.closest("[data-open],[data-room]"))e.preventDefault()});
+document.addEventListener("click",e=>{if(held&&e.target.closest("[data-open],[data-room]")){e.stopImmediatePropagation();e.preventDefault();held=false}},true);
+$("#banner").addEventListener("click",()=>{const b=$("#banner");b.classList.remove("show");if(b.dataset.job&&S.jobs.find(x=>x.id===b.dataset.job)){cur=b.dataset.job;step=3;roomIx=null;prices=false;tab="jobs";closeSheet();render();scrollTo(0,0)}});
+document.addEventListener("change",e=>{
+  const t=e.target;
+  if(t.dataset.stock){const L=+t.dataset.stock;let X=S.rates;if(t.dataset.sp==="J"){const j=job();if(!j.rates)j.rates=JSON.parse(JSON.stringify(S.rates));X=j.rates}
+    const st=X.stock||(X.stock=[]);if(t.checked){if(!st.includes(L))st.push(L)}else X.stock=st.filter(v=>v!==L);save();render();return}
+  if(t.dataset.past!==undefined&&t.value!==""){const j=job();j.cust={...window._past[+t.value]};j.rep=true;if(j.repPct==null)j.repPct=S.rates.repeatPct;save();render();toast(`Repeat customer: ${n0(j.repPct,2)}% discount added on the Quote step`);return}
+  if(t.dataset.numstart){numStart[t.dataset.numstart]=t.value.replace(/\D/g,"");return}
+  if(t.dataset.testpro!==undefined){S.pro=t.checked;save();render();toast(t.checked?"Pro unlocked for testing":"Pro off: customer view");return}
+  if(t.dataset.showall!==undefined){showAllPrices=t.checked;render();return}
+  if(t.dataset.remon!==undefined){job().remOn=t.checked;save();render();return}
+  if(t.dataset.remdays!==undefined){job().remDays=+t.value;save();render();return}
+  if(t.dataset.lk){const k=t.dataset.lk,v=parseFloat(String(t.value).replace(",","."))||0,j=job();
+    if(k.startsWith("J."))setPath(k,v);
+    else if(k.startsWith("rooms:")){const [,ids,f]=k.split(":");ids.split(",").forEach(id=>{const r=j.rooms.find(x=>x.id===id);if(r)r[f]=v});save()}
+    else if(k.startsWith("x:")){j.extras[+k.slice(2)].a=v;save()}
+    render();return}
+  if(!t.dataset.k)return;
+  setPath(t.dataset.k,t.type==="checkbox"?t.checked:t.value);render();
+});
+document.addEventListener("input",e=>{const t=e.target;if(t.id==="cabSearch"){const q=t.value.trim().toLowerCase();document.querySelectorAll(".cabgrp").forEach(g=>{let any=0;g.querySelectorAll("[data-txt]").forEach(r=>{const ok=!q||r.dataset.txt.includes(q);r.style.display=ok?"":"none";if(ok)any=1});g.style.display=any?"":"none"});return}if(t.dataset.numstart){numStart[t.dataset.numstart]=t.value.replace(/\D/g,"");return}if(t.dataset.k&&t.type!=="checkbox"&&t.tagName!=="SELECT"&&!t.classList.contains("num"))setPath(t.dataset.k,t.value)});
+/* live site: no demo jobs */
+if(!S.hdChecked||Date.now()-S.hdChecked>6*36e5)hdRefresh(true);
+render();
+// Opening screen: fit the 390×844 design to any screen; stays until Enter
+const fitSplash=()=>{const b=document.querySelector("#splash .board");if(!b)return;const k=Math.min(innerWidth/390,innerHeight/844);b.style.transform=`scale(${k})`};
+fitSplash();addEventListener("resize",fitSplash);
+}
+</script>
+<style>
+#portal{position:fixed;inset:0;z-index:60;overflow:auto;background:#0f0b09;color:#fbf7f2;font:16px/1.45 Archivo,-apple-system,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+#portal.hide{display:none}
+#portal *{box-sizing:border-box}
+#portal .pbar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 20px 12px;background:#0f0b09ee;backdrop-filter:blur(10px);border-bottom:1px solid #ffffff14}
+#portal .brand{display:flex;align-items:center;gap:10px;flex:1;cursor:pointer;background:none;border:0;color:inherit;font:inherit;padding:0;text-align:left}
+#portal .brand b{font-size:24px;font-weight:900;letter-spacing:-.5px}
+#portal .pbtn{border:0;border-radius:12px;min-height:44px;padding:0 18px;font:700 16px Archivo,system-ui,sans-serif;cursor:pointer}
+#portal .pbtn.lit{background:#9ff6ff;color:#06191c;box-shadow:0 0 18px #5fe6f555}
+#portal .pbtn.ghost{background:#ffffff12;color:#fbf7f2;border:1px solid #ffffff26}
+#portal .pbtn.apple{background:#fff;color:#000}
+#portal .pbtn.wide{width:100%;min-height:54px;font-size:18px}
+#portal .wrap{max-width:1040px;margin:0 auto;padding:28px 20px 60px}
+#portal .narrow{max-width:420px;margin:0 auto}
+#portal h1{font-size:clamp(34px,6vw,56px);line-height:1.02;margin:0 0 12px;font-weight:900;letter-spacing:-1.5px}
+#portal h2{font-size:26px;margin:0 0 6px;font-weight:800;letter-spacing:-.5px}
+#portal .lead{font-size:18px;color:#d9d3cc;margin:0 0 22px;max-width:620px}
+#portal .mono{font:500 12px 'JetBrains Mono',ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase;color:#9ff6ff}
+#portal .muted{color:#b4aca4}
+#portal .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;margin-top:18px}
+#portal .card{position:relative;background:linear-gradient(180deg,#1d1612,#15100d);border:1px solid #ffffff1c;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:10px;min-height:190px}
+#portal .card.on{border-color:#9ff6ff88;box-shadow:0 0 0 1px #9ff6ff33,0 10px 30px #00000066}
+#portal .card .ic{width:48px;height:48px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:24px;background:#9ff6ff14;border:1px solid #9ff6ff44}
+#portal .card h3{margin:0;font-size:21px;font-weight:800}
+#portal .card p{margin:0;color:#c9c1b9;font-size:14px;flex:1}
+#portal .card .top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+#portal .card .tag{font:700 11px 'JetBrains Mono',monospace;padding:4px 8px;border-radius:7px;background:#ffffff14;color:#d9d3cc}
+#portal .card .tag.ok{background:#9ff6ff;color:#06191c}
+#portal .card.off{opacity:.78}
+#portal .card .pbtn{align-self:stretch}
+#portal label.f{display:block;margin:0 0 12px}
+#portal label.f span{display:block;font-size:14px;color:#d9d3cc;margin:0 0 5px}
+#portal input[type=email],#portal input[type=password],#portal input[type=text],#portal input[type=search]{width:100%;min-height:50px;border-radius:12px;border:1.5px solid #ffffff2e;background:#1a1411;color:#fbf7f2;font:inherit;padding:0 14px}
+#portal input:focus{outline:2px solid #9ff6ff;outline-offset:1px}
+#portal .or{display:flex;align-items:center;gap:10px;color:#8f877f;font-size:13px;margin:16px 0}
+#portal .or:before,#portal .or:after{content:"";flex:1;height:1px;background:#ffffff1f}
+#portal .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#portal .chips button{border:1px solid #9ff6ff55;background:#9ff6ff10;color:#dffcff;border-radius:99px;padding:8px 13px;font:600 14px Archivo,system-ui;cursor:pointer;min-height:38px}
+#portal .note{font-size:13px;color:#a49b92;margin-top:14px}
+#portal .checks label{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid #ffffff1f;border-radius:12px;margin:0 0 8px;background:#1a1411}
+#portal .checks input{width:22px;height:22px;accent-color:#5fe6f5}
+#portal .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:18px 0}
+#portal .stat{background:#1a1411;border:1px solid #ffffff1a;border-radius:14px;padding:12px 14px}
+#portal .stat b{display:block;font-size:28px;font-weight:900}
+#portal .tbl{width:100%;border-collapse:collapse;font-size:14px;background:#15100d;border-radius:14px;overflow:hidden}
+#portal .tbl th,#portal .tbl td{text-align:left;padding:10px 12px;border-bottom:1px solid #ffffff12;white-space:nowrap}
+#portal .tbl th{font:600 11px 'JetBrains Mono',monospace;text-transform:uppercase;color:#9ff6ff;background:#1d1612}
+#portal .scroll{overflow-x:auto;border:1px solid #ffffff1a;border-radius:14px}
+#portal .pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:#9ff6ff22;color:#cffbff;margin-right:4px}
+#portal .hero{display:grid;grid-template-columns:1.2fr 1fr;gap:30px;align-items:center}
+@media (max-width:760px){#portal .hero{grid-template-columns:1fr}#portal .hero .art{display:none}}
+#portal .art{aspect-ratio:1;border-radius:24px;background:radial-gradient(circle at 50% 55%,#ffcf9433,transparent 60%),repeating-linear-gradient(0deg,#3b2618 0 34px,#4e3220 34px 36px);position:relative;overflow:hidden;border:1px solid #ffffff1a}
+#portal .art:after{content:"";position:absolute;inset:22%;border:3px solid #9ff6ff;border-radius:4px;box-shadow:0 0 24px #5fe6f5,inset 0 0 24px #5fe6f544}
+#portal .art span{position:absolute;font:700 12px 'JetBrains Mono',monospace;color:#071416;background:#9ff6ff;padding:5px 9px;border-radius:8px;box-shadow:0 0 16px #5fe6f5}
+#portal .acct{display:flex;align-items:center;gap:10px}
+#portal .av{width:40px;height:40px;border-radius:50%;background:#9ff6ff;color:#06191c;display:flex;align-items:center;justify-content:center;font-weight:900}
+#portal .ptoast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#fbf7f2;color:#111;padding:10px 16px;border-radius:12px;font-weight:600;display:none;z-index:5}
+#portal .ptoast.show{display:block}
+#backToApps{position:fixed;z-index:55;left:12px;bottom:calc(92px + env(safe-area-inset-bottom));border:1.5px solid #9ff6ff;background:#0f0b09e6;color:#dffcff;border-radius:99px;padding:9px 14px;font:700 14px Archivo,system-ui,sans-serif;box-shadow:0 0 14px #5fe6f544;cursor:pointer}
+#backToApps.hide{display:none}
+</style><div id="portal"><div class="wrap" style="padding-top:120px;text-align:center"><div class="mono">TradeScan</div><p class="muted">Loading…</p></div></div>
+<button id="backToApps" class="hide" type="button">‹ TradeScan apps</button>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
+  sendPasswordResetEmail, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const fb = initializeApp({
+  apiKey: "AIzaSyDabZuRCluKku2JUe5OQqcfmoxH1gcQTWo",
+  authDomain: "tradescan-app.firebaseapp.com",
+  projectId: "tradescan-app",
+  storageBucket: "tradescan-app.firebasestorage.app",
+  messagingSenderId: "580746252412",
+  appId: "1:580746252412:web:ac30b13ec63156c42779f9"
+});
+const auth = getAuth(fb), db = getFirestore(fb);
+
+const PRODUCTS=[
+  {id:"floors",name:"Floors",ic:"▦",live:true,desc:"LiDAR room scans, flooring quotes, invoices, materials by the board."},
+  {id:"painting",name:"Painting",ic:"🖌",live:false,soon:"iPhone now · web soon",desc:"Wall and ceiling areas, paint quotes and invoices."},
+  {id:"drywall",name:"Drywall",ic:"▤",live:false,soon:"Coming soon",desc:"Sheet counts, mud and tape, board and finish pricing."},
+  {id:"framing",name:"Framing",ic:"⌗",live:false,soon:"Coming soon",desc:"Stud and plate takeoffs, headers, framing quotes."}];
+const P={view:"home",user:null,acct:null,owner:false,accounts:null,ready:false,busy:false};
+const E=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const el=document.getElementById("portal"),back=document.getElementById("backToApps");
+const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
+const ss={get:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}}};
+const logo=`<svg width="34" height="34" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M8 40V8h32" stroke="#fbf7f2" stroke-width="4" stroke-linecap="round"/><path d="M8 40h32" stroke="#fbf7f273" stroke-width="4" stroke-linecap="round"/><path d="M18 30a12 12 0 0 1 12-12" stroke="#9ff6ff" stroke-width="3.5" stroke-linecap="round"/><path d="M18 22a4 4 0 0 1 4-4" stroke="#9ff6ff" stroke-width="3.5" stroke-linecap="round"/><circle cx="18" cy="30" r="3" fill="#9ff6ff"/></svg>`;
+function toast(m){let t=el.querySelector(".ptoast");if(!t){t=document.createElement("div");t.className="ptoast";el.appendChild(t)}t.textContent=m;t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("show"),3200)}
+const has=id=>!!(P.acct&&P.acct.apps&&P.acct.apps[id]);
+const firstName=()=>((P.acct&&P.acct.name)||(P.user&&P.user.email)||"").split(/[ @]/)[0];
+
+function bar(){return `<div class="pbar"><button class="brand" data-p="home">${logo}<b>TradeScan</b></button>${P.user?`<div class="acct"><button class="pbtn ghost" data-p="apps">My apps</button><span class="av" title="${E(P.user.email)}">${E((firstName()[0]||"?").toUpperCase())}</span></div>`:`<button class="pbtn ghost" data-p="signin">Sign in</button><button class="pbtn lit" data-p="create">Create account</button>`}</div>`}
+function home(){return `${bar()}<div class="wrap"><div class="hero"><div><div class="mono">Tools for the trades</div><h1>Scan it. Quote it.<br>Get paid.</h1><p class="lead">One TradeScan account for every trade app you use, on iPhone, iPad and any computer.</p><div style="display:flex;gap:10px;flex-wrap:wrap">${P.user?`<button class="pbtn lit wide" style="max-width:280px" data-p="apps">Open my apps</button>`:`<button class="pbtn lit" data-p="create">Create account</button><button class="pbtn ghost" data-p="signin">Sign in</button>`}</div></div><div class="art"><span style="left:14%;top:12%">14′ 0″</span><span style="right:8%;top:46%">12′ 6″</span><span style="left:30%;bottom:10%">175 SQ FT</span></div></div>
+<h2 style="margin-top:40px">The apps</h2><p class="muted" style="margin:0">Pay only for the trades you work in. Sign in once and you see just those.</p><div class="grid">${PRODUCTS.map(p=>`<div class="card"><div class="top"><div class="ic">${p.ic}</div><span class="tag ${p.live?"ok":""}">${p.live?"Live":E(p.soon)}</span></div><h3>TradeScan ${E(p.name)}</h3><p>${E(p.desc)}</p></div>`).join("")}</div></div>`}
+function signin(){return `${bar()}<div class="wrap"><div class="narrow"><div class="mono">Welcome back</div><h2>Sign in to TradeScan</h2><p class="muted" style="margin:0 0 18px">Same email and password as the TradeScan app on your iPhone.</p>
+<form data-form="signin"><label class="f"><span>Email</span><input type="email" name="email" autocomplete="username" required></label><label class="f"><span>Password</span><input type="password" name="pw" autocomplete="current-password" required></label><button class="pbtn lit wide" type="submit" ${P.busy?"disabled":""}>${P.busy?"Signing in…":"Sign in"}</button></form>
+<p class="note"><a href="#" data-p="reset" style="color:#9ff6ff">Forgot password?</a> · No account yet? <a href="#" data-p="create" style="color:#9ff6ff">Create one</a>.</p>
+<div class="or">or</div><button class="pbtn apple wide" data-p="apple"> Sign in with Apple</button></div></div>`}
+function create(){return `${bar()}<div class="wrap"><div class="narrow"><div class="mono">New account</div><h2>Create your TradeScan account</h2><p class="muted" style="margin:0 0 18px">Use it on the website and in the iPhone app. TradeScan Floors is included.</p>
+<form data-form="create"><label class="f"><span>Your name</span><input type="text" name="name" autocomplete="name" required></label><label class="f"><span>Business name</span><input type="text" name="biz" autocomplete="organization"></label><label class="f"><span>Email</span><input type="email" name="email" autocomplete="username" required></label><label class="f"><span>Password (8 or more characters)</span><input type="password" name="pw" minlength="8" autocomplete="new-password" required></label>
+<button class="pbtn lit wide" type="submit" ${P.busy?"disabled":""}>${P.busy?"Creating…":"Create account"}</button></form><div class="or">or</div><button class="pbtn apple wide" data-p="apple"> Sign up with Apple</button></div></div>`}
+function reset(){return `${bar()}<div class="wrap"><div class="narrow"><div class="mono">Password</div><h2>Reset your password</h2><p class="muted" style="margin:0 0 18px">We'll email you a link to set a new one.</p>
+<form data-form="reset"><label class="f"><span>Email</span><input type="email" name="email" autocomplete="username" required></label><button class="pbtn lit wide" type="submit">Email me a link</button></form>
+<p class="note"><a href="#" data-p="signin" style="color:#9ff6ff">‹ Back to sign in</a></p></div></div>`}
+function apps(){if(!P.user){P.view="signin";return signin()}
+return `${bar()}<div class="wrap"><div class="mono">${E((P.acct&&P.acct.biz)||P.user.email)}</div><h2>Hi ${E(firstName())}, your apps</h2><p class="muted" style="margin:0">Your jobs are saved to your TradeScan account and open on any computer you sign in on.</p>
+<div class="grid">${PRODUCTS.map(p=>{const h=has(p.id);return `<div class="card ${h?"on":"off"}"><div class="top"><div class="ic">${h?p.ic:"🔒"}</div><span class="tag ${h?"ok":""}">${h?"In your plan":p.id==="painting"?"iPhone app":E(p.soon)}</span></div><h3>${E(p.name)}</h3><p>${E(p.desc)}</p>${h&&p.live?`<button class="pbtn lit" data-open-app="${p.id}">Open ${E(p.name)} ›</button>`:h?`<button class="pbtn ghost" disabled>Web version soon</button>`:p.soon==="Coming soon"?`<button class="pbtn ghost" disabled>Coming soon</button>`:`<button class="pbtn ghost" data-add="${p.id}">Add ${E(p.name)}</button>`}</div>`}).join("")}</div>
+${P.owner?`<div class="card" style="margin-top:14px;min-height:0;flex-direction:row;align-items:center;flex-wrap:wrap"><div class="ic">📊</div><div style="flex:1;min-width:200px"><h3>Owner tools</h3><p>All accounts, who pays for what, reports and Excel downloads. Only you see this.</p></div><button class="pbtn lit" data-p="admin">Open owner tools ›</button></div>`:""}
+<div style="margin-top:26px;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="pbtn ghost" data-p="signout">Sign out</button><span class="note" style="margin:0">Signed in as ${E(P.user.email)}</span></div></div>`}
+function admin(){if(!P.owner){P.view="apps";return apps()}
+if(!P.accounts){loadAccounts();return `${bar()}<div class="wrap"><h2>Accounts and reports</h2><p class="muted">Loading accounts…</p></div>`}
+const A=P.accounts,q=(P.q||"").toLowerCase(),rows=A.filter(a=>!q||[a.name,a.biz,a.email].join(" ").toLowerCase().includes(q));
+const count=id=>A.filter(a=>a.apps&&a.apps[id]).length,d=v=>v&&v.toDate?v.toDate().toISOString().slice(0,10):"";
+return `${bar()}<div class="wrap"><div class="mono">Owner tools · only you</div><h2>Accounts and reports</h2>
+<div class="stats"><div class="stat"><span class="muted">Accounts</span><b>${A.length}</b></div>${PRODUCTS.map(p=>`<div class="stat"><span class="muted">${E(p.name)}</span><b>${count(p.id)}</b></div>`).join("")}<div class="stat"><span class="muted">Estimates</span><b>${A.reduce((s,a)=>s+(a.est||0),0)}</b></div><div class="stat"><span class="muted">Invoices</span><b>${A.reduce((s,a)=>s+(a.inv||0),0)}</b></div></div>
+<div style="display:flex;gap:10px;flex-wrap:wrap;margin:0 0 12px"><input type="search" placeholder="Search name, business or email" value="${E(P.q||"")}" data-search style="flex:1;min-width:220px"><button class="pbtn lit" data-p="excel">⬇ Download Excel</button></div>
+<div class="scroll"><table class="tbl"><thead><tr><th>Name</th><th>Business</th><th>Email</th><th>Apps</th><th>Joined</th><th>Estimates</th><th>Invoices</th><th>Last active</th></tr></thead><tbody>${rows.map(a=>`<tr><td><b>${E(a.name)}</b></td><td>${E(a.biz)}</td><td>${E(a.email)}</td><td>${Object.keys(a.apps||{}).filter(k=>a.apps[k]).map(x=>`<span class="pill">${E((PRODUCTS.find(p=>p.id===x)||{name:x}).name)}</span>`).join("")}</td><td>${E(d(a.createdAt))}</td><td>${a.est||0}</td><td>${a.inv||0}</td><td>${E(d(a.lastActive))}</td></tr>`).join("")}</tbody></table></div>
+<p class="note">To give someone another app, open their account in the Firebase console (accounts › their id › apps) until payments are connected.</p>
+<button class="pbtn ghost" data-p="apps" style="margin-top:8px">‹ My apps</button></div>`}
+function render(){el.innerHTML=({home,signin,create,reset,apps,admin}[P.view]||home)();el.scrollTop=0}
+
+async function loadAccounts(){try{const snap=await getDocs(collection(db,"accounts"));P.accounts=snap.docs.map(d=>({id:d.id,...d.data()}));}catch(e){P.accounts=[];toast("Couldn't load accounts: "+(e.code||e.message))}if(P.view==="admin")render()}
+function excel(){const A=P.accounts||[],d=v=>v&&v.toDate?v.toDate().toISOString().slice(0,10):"",cols=["Name","Business","Email","Apps","Joined","Estimates","Invoices","Last active"];
+  const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+  const csv="﻿"+[cols.map(q).join(","),...A.map(a=>[a.name,a.biz,a.email,Object.keys(a.apps||{}).filter(k=>a.apps[k]).join(" + "),d(a.createdAt),a.est||0,a.inv||0,d(a.lastActive)].map(q).join(","))].join("\r\n");
+  const url=URL.createObjectURL(new Blob([csv],{type:"text/csv"})),l=document.createElement("a");l.href=url;l.download=`TradeScan accounts ${new Date().toISOString().slice(0,10)}.csv`;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);toast("Downloaded · opens in Excel")}
+
+const ERR={"auth/email-already-in-use":"That email already has an account. Sign in instead.","auth/invalid-credential":"Wrong email or password.","auth/wrong-password":"Wrong email or password.","auth/user-not-found":"Wrong email or password.","auth/invalid-email":"That email doesn't look right.","auth/weak-password":"Use a password with 8 or more characters.","auth/too-many-requests":"Too many tries. Wait a few minutes and try again.","auth/network-request-failed":"No internet connection. Try again."};
+const msg=e=>ERR[e&&e.code]||("Something went wrong: "+((e&&e.code)||e));
+
+// ---- Floors data: saved to the account in the cloud ----
+const stateRef=uid=>doc(db,"accounts",uid,"floors","state");
+let pushT=null;
+window.__cloudSave=()=>{if(!P.user)return;clearTimeout(pushT);pushT=setTimeout(pushNow,1500)};
+async function pushNow(){const u=P.user;if(!u)return;const key="fq:"+u.uid,json=ls.get(key);if(!json)return;
+  const ms=Date.now();
+  try{await setDoc(stateRef(u.uid),{json,modifiedMs:ms,modified:serverTimestamp()});ls.set("fqm:"+u.uid,String(ms));
+    let est=0,inv=0;try{const S=JSON.parse(json);for(const j of S.jobs||[]){if(j.demo)continue;if(j.kind==="Invoice")inv++;else est++}}catch(e){}
+    updateDoc(doc(db,"accounts",u.uid),{est,inv,lastActive:serverTimestamp()}).catch(()=>{});
+  }catch(e){toast("Not saved online yet: "+(e.code||e.message)+". It's kept on this computer.")}}
+async function pullFloors(uid){try{const s=await getDoc(stateRef(uid));const key="fq:"+uid;
+  if(!s.exists()){if(ls.get(key))pushNow();return false}
+  const cloud=s.data(),localMs=+(ls.get("fqm:"+uid)||0);
+  if((cloud.modifiedMs||0)>localMs||!ls.get(key)){ls.set(key,cloud.json);ls.set("fqm:"+uid,String(cloud.modifiedMs||Date.now()));return true}
+  }catch(e){toast("Couldn't load your jobs: "+(e.code||e.message))}return false}
+
+async function ensureAccount(u,extra){const ref=doc(db,"accounts",u.uid);let s=await getDoc(ref);
+  if(!s.exists()){await setDoc(ref,{name:(extra&&extra.name)||u.displayName||"",biz:(extra&&extra.biz)||"",email:u.email||"",apps:{floors:true},createdAt:serverTimestamp(),lastActive:serverTimestamp()});s=await getDoc(ref)}
+  else updateDoc(ref,{lastActive:serverTimestamp()}).catch(()=>{});
+  return s.data()}
+let pendingExtra=null;
+onAuthStateChanged(auth,async u=>{
+  P.user=u;P.acct=null;P.owner=false;P.accounts=null;
+  if(!u){if(ls.get("tsCurrent")){ls.del("tsCurrent");location.reload();return}P.ready=true;P.view=["signin","create","reset"].includes(P.view)?P.view:"home";render();return}
+  try{P.acct=await ensureAccount(u,pendingExtra);pendingExtra=null}catch(e){toast("Account problem: "+(e.code||e.message))}
+  try{P.owner=(await getDoc(doc(db,"admins",u.uid))).exists()}catch(e){P.owner=false}
+  const needReload=await pullFloors(u.uid);
+  const tries=+(ss.get("tsReloads")||0);
+  if((ls.get("tsCurrent")!==u.uid||needReload)&&tries<3){ss.set("tsReloads",String(tries+1));ls.set("tsCurrent",u.uid);ss.set("tsView",ss.get("tsView")||"apps");location.reload();return}
+  ss.set("tsReloads","0");
+  P.ready=true;const v=ss.get("tsView");
+  if(v==="floors"&&has("floors")){P.view="apps";render();openFloors()}else{P.view=v&&v!=="floors"&&v!=="signin"&&v!=="create"?v:"apps";render()}
+});
+
+el.addEventListener("click",async e=>{const t=e.target.closest("[data-p],[data-open-app],[data-add]");if(!t)return;
+  if(t.tagName==="A")e.preventDefault();
+  if(t.dataset.openApp){openFloors();return}
+  if(t.dataset.add){toast(`Adding ${PRODUCTS.find(p=>p.id===t.dataset.add).name} comes with online payments.`);return}
+  const v=t.dataset.p;
+  if(v==="apple"){toast("Sign in with Apple is coming soon. Use email for now.");return}
+  if(v==="signout"){ss.set("tsView","home");await pushNow();ls.del("tsCurrent");await signOut(auth);return}
+  if(v==="excel"){excel();return}
+  P.view=v;ss.set("tsView",v);render()});
+el.addEventListener("input",e=>{if(e.target.matches("[data-search]")){P.q=e.target.value;const pos=e.target.selectionStart;render();const s=el.querySelector("[data-search]");s.focus();s.setSelectionRange(pos,pos)}});
+el.addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.target),email=String(f.get("email")||"").trim(),pw=String(f.get("pw")||""),kind=e.target.dataset.form;
+  if(kind==="reset"){try{await sendPasswordResetEmail(auth,email);toast("Check your email for the reset link.");P.view="signin";render()}catch(err){toast(msg(err))}return}
+  P.busy=true;render();
+  try{
+    if(kind==="create"){pendingExtra={name:String(f.get("name")||"").trim(),biz:String(f.get("biz")||"").trim()};
+      const c=await createUserWithEmailAndPassword(auth,email,pw);updateProfile(c.user,{displayName:pendingExtra.name}).catch(()=>{});}
+    else await signInWithEmailAndPassword(auth,email,pw);
+    ss.set("tsView","apps");
+  }catch(err){P.busy=false;pendingExtra=null;render();const i=el.querySelector('input[name=email]');if(i)i.value=email;toast(msg(err))}});
+
+function openFloors(){el.classList.add("hide");back.classList.remove("hide");const sp=document.getElementById("splash");if(sp)sp.remove();ss.set("tsView","floors")}
+back.addEventListener("click",()=>{back.classList.add("hide");el.classList.remove("hide");P.view="apps";ss.set("tsView","apps");render()});
+</script>
+
+</body>
+</html>
