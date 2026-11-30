@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>TradeScan</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com https://www.google.com https://www.recaptcha.net https://apis.google.com; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://firebaseinstallations.googleapis.com https://content-firebaseappcheck.googleapis.com https://www.google.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; frame-src https://tradescan-app.firebaseapp.com https://www.google.com https://www.recaptcha.net; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script>if(window.top!==window.self){try{window.top.location=window.self.location}catch(e){document.documentElement.style.display="none"}}</script><title>TradeScan</title>
 <meta name="description" content="TradeScan: scan, quote and invoice trade jobs on iPhone, iPad and any computer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
@@ -1176,7 +1178,7 @@ fitSplash();addEventListener("resize",fitSplash);
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
-  sendPasswordResetEmail, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+  sendPasswordResetEmail, signOut, updateProfile, sendEmailVerification, reload } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -1213,7 +1215,7 @@ function signin(){return `${bar()}<div class="wrap"><div class="narrow"><div cla
 <p class="note"><a href="#" data-p="reset" style="color:#9ff6ff">Forgot password?</a> · No account yet? <a href="#" data-p="create" style="color:#9ff6ff">Create one</a>.</p>
 <div class="or">or</div><button class="pbtn apple wide" data-p="apple"> Sign in with Apple</button></div></div>`}
 function create(){return `${bar()}<div class="wrap"><div class="narrow"><div class="mono">New account</div><h2>Create your TradeScan account</h2><p class="muted" style="margin:0 0 18px">Use it on the website and in the iPhone app. TradeScan Floors is included.</p>
-<form data-form="create"><label class="f"><span>Your name</span><input type="text" name="name" autocomplete="name" required></label><label class="f"><span>Business name</span><input type="text" name="biz" autocomplete="organization"></label><label class="f"><span>Email</span><input type="email" name="email" autocomplete="username" required></label><label class="f"><span>Password (8 or more characters)</span><input type="password" name="pw" minlength="8" autocomplete="new-password" required></label>
+<form data-form="create"><label class="f"><span>Your name</span><input type="text" name="name" autocomplete="name" required></label><label class="f"><span>Business name</span><input type="text" name="biz" autocomplete="organization"></label><label class="f"><span>Email</span><input type="email" name="email" autocomplete="username" required></label><label class="f"><span>Password (10 or more characters, with letters and numbers)</span><input type="password" name="pw" minlength="10" autocomplete="new-password" required></label>
 <button class="pbtn lit wide" type="submit" ${P.busy?"disabled":""}>${P.busy?"Creating…":"Create account"}</button></form><div class="or">or</div><button class="pbtn apple wide" data-p="apple"> Sign up with Apple</button></div></div>`}
 function reset(){return `${bar()}<div class="wrap"><div class="narrow"><div class="mono">Password</div><h2>Reset your password</h2><p class="muted" style="margin:0 0 18px">We'll email you a link to set a new one.</p>
 <form data-form="reset"><label class="f"><span>Email</span><input type="email" name="email" autocomplete="username" required></label><button class="pbtn lit wide" type="submit">Email me a link</button></form>
@@ -1233,7 +1235,10 @@ return `${bar()}<div class="wrap"><div class="mono">Owner tools · only you</div
 <div class="scroll"><table class="tbl"><thead><tr><th>Name</th><th>Business</th><th>Email</th><th>Apps</th><th>Joined</th><th>Estimates</th><th>Invoices</th><th>Last active</th></tr></thead><tbody>${rows.map(a=>`<tr><td><b>${E(a.name)}</b></td><td>${E(a.biz)}</td><td>${E(a.email)}</td><td>${Object.keys(a.apps||{}).filter(k=>a.apps[k]).map(x=>`<span class="pill">${E((PRODUCTS.find(p=>p.id===x)||{name:x}).name)}</span>`).join("")}</td><td>${E(d(a.createdAt))}</td><td>${a.est||0}</td><td>${a.inv||0}</td><td>${E(d(a.lastActive))}</td></tr>`).join("")}</tbody></table></div>
 <p class="note">To give someone another app, open their account in the Firebase console (accounts › their id › apps) until payments are connected.</p>
 <button class="pbtn ghost" data-p="apps" style="margin-top:8px">‹ My apps</button></div>`}
-function render(){el.innerHTML=({home,signin,create,reset,apps,admin}[P.view]||home)();el.scrollTop=0}
+function verify(){return `${bar()}<div class="wrap"><div class="narrow"><div class="mono">One more step</div><h2>Check your email</h2><p class="muted" style="margin:0 0 18px">We sent a link to <b style="color:#fbf7f2">${E(P.user.email)}</b>. Tap it to confirm your email, then come back and press the button below. This keeps your account safe.</p>
+<button class="pbtn lit wide" data-p="verified">I've confirmed my email</button><div style="height:10px"></div><button class="pbtn ghost wide" data-p="resend">Send the email again</button>
+<p class="note">Wrong email? <a href="#" data-p="signout" style="color:#9ff6ff">Sign out</a> and create the account again. Check your spam folder too.</p></div></div>`}
+function render(){const v=P.user&&!P.user.emailVerified&&!["home","signin","create","reset"].includes(P.view)?"verify":P.view;el.innerHTML=({home,signin,create,reset,apps,admin,verify}[v]||home)();el.scrollTop=0}
 
 async function loadAccounts(){try{const snap=await getDocs(collection(db,"accounts"));P.accounts=snap.docs.map(d=>({id:d.id,...d.data()}));}catch(e){P.accounts=[];toast("Couldn't load accounts: "+(e.code||e.message))}if(P.view==="admin")render()}
 function excel(){const A=P.accounts||[],d=v=>v&&v.toDate?v.toDate().toISOString().slice(0,10):"",cols=["Name","Business","Email","Apps","Joined","Estimates","Invoices","Last active"];
@@ -1241,20 +1246,20 @@ function excel(){const A=P.accounts||[],d=v=>v&&v.toDate?v.toDate().toISOString(
   const csv="﻿"+[cols.map(q).join(","),...A.map(a=>[a.name,a.biz,a.email,Object.keys(a.apps||{}).filter(k=>a.apps[k]).join(" + "),d(a.createdAt),a.est||0,a.inv||0,d(a.lastActive)].map(q).join(","))].join("\r\n");
   const url=URL.createObjectURL(new Blob([csv],{type:"text/csv"})),l=document.createElement("a");l.href=url;l.download=`TradeScan accounts ${new Date().toISOString().slice(0,10)}.csv`;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);toast("Downloaded · opens in Excel")}
 
-const ERR={"auth/email-already-in-use":"That email already has an account. Sign in instead.","auth/invalid-credential":"Wrong email or password.","auth/wrong-password":"Wrong email or password.","auth/user-not-found":"Wrong email or password.","auth/invalid-email":"That email doesn't look right.","auth/weak-password":"Use a password with 8 or more characters.","auth/too-many-requests":"Too many tries. Wait a few minutes and try again.","auth/network-request-failed":"No internet connection. Try again."};
+const ERR={"auth/password-does-not-meet-requirements":"Use 10 or more characters with letters and numbers.","auth/email-already-in-use":"That email already has an account. Sign in instead.","auth/invalid-credential":"Wrong email or password.","auth/wrong-password":"Wrong email or password.","auth/user-not-found":"Wrong email or password.","auth/invalid-email":"That email doesn't look right.","auth/weak-password":"Use a password with 8 or more characters.","auth/too-many-requests":"Too many tries. Wait a few minutes and try again.","auth/network-request-failed":"No internet connection. Try again."};
 const msg=e=>ERR[e&&e.code]||("Something went wrong: "+((e&&e.code)||e));
 
 // ---- Floors data: saved to the account in the cloud ----
 const stateRef=uid=>doc(db,"accounts",uid,"floors","state");
 let pushT=null;
 window.__cloudSave=()=>{if(!P.user)return;clearTimeout(pushT);pushT=setTimeout(pushNow,1500)};
-async function pushNow(){const u=P.user;if(!u)return;const key="fq:"+u.uid,json=ls.get(key);if(!json)return;
+async function pushNow(){const u=P.user;if(!u||!u.emailVerified)return;const key="fq:"+u.uid,json=ls.get(key);if(!json)return;
   const ms=Date.now();
   try{await setDoc(stateRef(u.uid),{json,modifiedMs:ms,modified:serverTimestamp()});ls.set("fqm:"+u.uid,String(ms));
     let est=0,inv=0;try{const S=JSON.parse(json);for(const j of S.jobs||[]){if(j.demo)continue;if(j.kind==="Invoice")inv++;else est++}}catch(e){}
     updateDoc(doc(db,"accounts",u.uid),{est,inv,lastActive:serverTimestamp()}).catch(()=>{});
   }catch(e){toast("Not saved online yet: "+(e.code||e.message)+". It's kept on this computer.")}}
-async function pullFloors(uid){try{const s=await getDoc(stateRef(uid));const key="fq:"+uid;
+async function pullFloors(uid){if(!auth.currentUser||!auth.currentUser.emailVerified)return false;try{const s=await getDoc(stateRef(uid));const key="fq:"+uid;
   if(!s.exists()){if(ls.get(key))pushNow();return false}
   const cloud=s.data(),localMs=+(ls.get("fqm:"+uid)||0);
   if((cloud.modifiedMs||0)>localMs||!ls.get(key)){ls.set(key,cloud.json);ls.set("fqm:"+uid,String(cloud.modifiedMs||Date.now()));return true}
@@ -1275,25 +1280,28 @@ onAuthStateChanged(auth,async u=>{
   if((ls.get("tsCurrent")!==u.uid||needReload)&&tries<3){ss.set("tsReloads",String(tries+1));ls.set("tsCurrent",u.uid);ss.set("tsView",ss.get("tsView")||"apps");location.reload();return}
   ss.set("tsReloads","0");
   P.ready=true;const v=ss.get("tsView");
-  if(v==="floors"&&has("floors")){P.view="apps";render();openFloors()}else{P.view=v&&v!=="floors"&&v!=="signin"&&v!=="create"?v:"apps";render()}
+  if(v==="floors"&&has("floors")&&u.emailVerified){P.view="apps";render();openFloors()}else{P.view=v&&v!=="floors"&&v!=="signin"&&v!=="create"?v:"apps";render()}
 });
 
 el.addEventListener("click",async e=>{const t=e.target.closest("[data-p],[data-open-app],[data-add]");if(!t)return;
   if(t.tagName==="A")e.preventDefault();
-  if(t.dataset.openApp){openFloors();return}
+  if(t.dataset.openApp){if(!P.user||!P.user.emailVerified){render();return}openFloors();return}
   if(t.dataset.add){toast(`Adding ${PRODUCTS.find(p=>p.id===t.dataset.add).name} comes with online payments.`);return}
   const v=t.dataset.p;
   if(v==="apple"){toast("Sign in with Apple is coming soon. Use email for now.");return}
   if(v==="signout"){ss.set("tsView","home");await pushNow();ls.del("tsCurrent");await signOut(auth);return}
   if(v==="excel"){excel();return}
+  if(v==="resend"){try{await sendEmailVerification(P.user);toast("Sent. Check your inbox.")}catch(err){toast(msg(err))}return}
+  if(v==="verified"){try{await reload(P.user);if(auth.currentUser.emailVerified){await auth.currentUser.getIdToken(true);toast("Email confirmed. Welcome!");location.reload()}else toast("Not confirmed yet. Tap the link in the email first.")}catch(err){toast(msg(err))}return}
   P.view=v;ss.set("tsView",v);render()});
 el.addEventListener("input",e=>{if(e.target.matches("[data-search]")){P.q=e.target.value;const pos=e.target.selectionStart;render();const s=el.querySelector("[data-search]");s.focus();s.setSelectionRange(pos,pos)}});
 el.addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.target),email=String(f.get("email")||"").trim(),pw=String(f.get("pw")||""),kind=e.target.dataset.form;
   if(kind==="reset"){try{await sendPasswordResetEmail(auth,email);toast("Check your email for the reset link.");P.view="signin";render()}catch(err){toast(msg(err))}return}
   P.busy=true;render();
   try{
+    if(kind==="create"&&!(pw.length>=10&&/[A-Za-z]/.test(pw)&&/\d/.test(pw))){P.busy=false;render();toast("Use 10 or more characters with letters and numbers.");return}
     if(kind==="create"){pendingExtra={name:String(f.get("name")||"").trim(),biz:String(f.get("biz")||"").trim()};
-      const c=await createUserWithEmailAndPassword(auth,email,pw);updateProfile(c.user,{displayName:pendingExtra.name}).catch(()=>{});}
+      const c=await createUserWithEmailAndPassword(auth,email,pw);updateProfile(c.user,{displayName:pendingExtra.name}).catch(()=>{});sendEmailVerification(c.user).catch(()=>{});}
     else await signInWithEmailAndPassword(auth,email,pw);
     ss.set("tsView","apps");
   }catch(err){P.busy=false;pendingExtra=null;render();const i=el.querySelector('input[name=email]');if(i)i.value=email;toast(msg(err))}});
