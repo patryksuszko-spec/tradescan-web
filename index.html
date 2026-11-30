@@ -1179,6 +1179,7 @@ fitSplash();addEventListener("resize",fitSplash);
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
   sendPasswordResetEmail, signOut, updateProfile, sendEmailVerification, reload } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
@@ -1190,6 +1191,8 @@ const fb = initializeApp({
   messagingSenderId: "580746252412",
   appId: "1:580746252412:web:ac30b13ec63156c42779f9"
 });
+// App Check: every request must come from this real website (blocks bots and copied keys).
+initializeAppCheck(fb, { provider: new ReCaptchaEnterpriseProvider("6LfqrDouAAAAAAApvWSLSim3qg7NhGImdKJ99kBO"), isTokenAutoRefreshEnabled: true });
 const auth = getAuth(fb), db = getFirestore(fb);
 
 const PRODUCTS=[
