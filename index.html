@@ -304,8 +304,8 @@ function hdR(j,R){if(!j.hd||!Object.keys(j.hd).length)return R;hdLockIfSent(j);c
   for(const slot in j.hd){const h=hdPrice(j,slot);if(!h)continue;const p=h.p,inst=h.pick.install;
     if(slot.startsWith("floor:")){const t=slot.slice(6),f=X.floors[t];if(!f)continue;
       f.material=p.unit==="box"?h.price/p.cov:h.price;f.box=p.unit==="box"&&t!==REF?p.cov:0;if(inst!=null&&inst!=="")f.install=+inst}
-    else if(slot==="bb"){X.bbMat=h.price/p.len;X._bbStock=[p.len];if(inst!=null&&inst!=="")X.bbInstall=+inst}
-    else if(slot==="qr"){X.qrMat=h.price/p.len;X._qrStock=[p.len];if(inst!=null&&inst!=="")X.qr=+inst}
+    else if(slot==="bb"){X.bbMat=h.price/(p.len*(p.pack||1));X._bbStock=[p.len];if(inst!=null&&inst!=="")X.bbInstall=+inst}
+    else if(slot==="qr"){X.qrMat=h.price/(p.len*(p.pack||1));X._qrStock=[p.len];if(inst!=null&&inst!=="")X.qr=+inst}
     else if(slot==="ul"){X.underlay=h.price/p.cov}}
   return X}
 const hdTrim=(R,k)=>R["_"+k+"Stock"]?{...R,stock:R["_"+k+"Stock"]}:R;
@@ -369,7 +369,7 @@ document.addEventListener("click",e=>{const t=e.target.closest("[data-hd]");if(!
   if(a==="detail"){openSheet(hdDetail(slot,t.dataset.pid));return}
   if(a==="use"){const inst=document.querySelector("[data-hdinst]");j.hd=j.hd||{};if(j.status!=="Draft"){toast("This "+j.kind.toLowerCase()+" was sent, so its materials are locked.");return}
     {const lp=HD_TMP[t.dataset.pid]||(S.hdLive||{})[t.dataset.pid];if(lp){const cv=document.querySelector("[data-hdcov]"),v=cv?+cv.value:0;
-      if(lp.unit==="piece"){if(!(v>0)){toast("Enter the board length first");return}lp.len=v;lp.size=n0(v,1)+" ft"}else{if(!(v>0)){toast("Enter the sq ft per case first");return}lp.cov=v;lp.size=n0(v,2)+" sq ft / "+(lp.kind==="ul"?"roll":"case")}
+      if(lp.unit==="piece"){if(!(v>0)){toast("Enter the board length first");return}lp.len=v;lp.size=n0(v,1)+" ft"+((lp.pack||1)>1?" ×"+lp.pack:"")}else{if(!(v>0)){toast("Enter the sq ft per case first");return}lp.cov=v;lp.size=n0(v,2)+" sq ft / "+(lp.kind==="ul"?"roll":"case")}
       S.hdLive=S.hdLive||{};S.hdLive[lp.pid]=lp}}
     j.hd[slot]={pid:t.dataset.pid,install:inst&&inst.value.trim()!==""?+inst.value:null};save();closeSheet();render();toast(`${hdSlotName(slot)}: ${hdProd(t.dataset.pid).size} added`);return}
   if(a==="clear"){if(j.status!=="Draft"){toast("Sent, so locked.");return}delete j.hd[slot];save();closeSheet();render();return}
@@ -397,11 +397,12 @@ document.addEventListener("change",e=>{const t=e.target;if(t.dataset.hdhide!==un
 let hdLiveRes={},hdStoresL={},hdStoreQ="",hdStoreC="ca",hdStoreLoading=false;
 const hdDefQ=slot=>({"Laminate":"laminate flooring","Vinyl plank":"vinyl plank flooring","Engineered hardwood":"engineered hardwood flooring","Solid hardwood":"solid hardwood flooring","Tile":"ceramic floor tile","Large format tile":"large format porcelain floor tile","Carpet":"carpet","Refinish (sand & varnish)":"floor finish polyurethane"})[slot.slice(6)]||({bb:"baseboard moulding",qr:"quarter round moulding",ul:"flooring underlayment"})[slot]||"flooring";
 const hdSqft=t=>{const m=/([0-9]+(?:\.[0-9]+)?)\s*sq\.?\s*-?\s*f(?:ee)?t/i.exec(t);return m?+m[1]:null};
-const hdLenFt=t=>{let best=null;for(const m of t.matchAll(/([0-9]+(?:\.[0-9]+)?)\s*(?:ft|feet|foot)\b/gi)){const v=+m[1];if(v>=3&&v<=20&&(best==null||v>best))best=v}if(best)return best;
-  for(const m of t.matchAll(/([0-9]+(?:\.[0-9]+)?)\s*(?:in\b|in\.|inch|")/gi)){const v=+m[1];if(v>=48&&v<=240&&(best==null||v>best))best=v}return best?best/12:null};
-function hdLiveProduct(slot,x,q,at){const area=slot.startsWith("floor:")||slot==="ul",cov=area?hdSqft(x.title):null,len=area?null:hdLenFt(x.title);
+const hdLenFt=t=>{let best=null;for(const m of t.matchAll(/([0-9]+(?:\.[0-9]+)?)\s*-?\s*(?:ft|feet|foot)\b/gi)){const v=+m[1];if(v>=3&&v<=20&&(best==null||v>best))best=v}if(best)return best;
+  for(const m of t.matchAll(/([0-9]+(?:\.[0-9]+)?)\s*-?\s*(?:inch|in\b|in\.|")/gi)){const v=+m[1];if(v>=48&&v<=240&&(best==null||v>best))best=v}return best?best/12:null};
+const hdPack=t=>{const m=/([0-9]+)\s*-?\s*pack\b/i.exec(t)||/pack\s*of\s*([0-9]+)/i.exec(t);return m?Math.max(1,Math.min(100,+m[1])):1};
+function hdLiveProduct(slot,x,q,at){const area=slot.startsWith("floor:")||slot==="ul",cov=area?hdSqft(x.title):null,len=area?null:hdLenFt(x.title),pack=area?1:hdPack(x.title);
   return {pid:"hd"+x.id,live:true,id:x.id,kind:slot.startsWith("floor:")?"floor":slot,ft:slot.startsWith("floor:")?slot.slice(6):null,title:x.title,brand:x.brand||"",model:x.model||"",thumb:x.thumb||"",link:x.link||"",
-    unit:area?"box":"piece",cov,len,size:area?(cov?n0(cov,2)+" sq ft / "+(slot==="ul"?"roll":"case"):"size?"):(len?n0(len,1)+" ft":"length?"),mat:x.aisle?"Aisle "+x.aisle:"—",price:x.price,stock:x.storeStock==null?null:x.storeStock,at:at||Date.now(),query:q}}
+    unit:area?"box":"piece",cov,len,pack,size:area?(cov?n0(cov,2)+" sq ft / "+(slot==="ul"?"roll":"case"):"size?"):(len?n0(len,1)+" ft"+(pack>1?" ×"+pack:""):"length?"),mat:x.aisle?"Aisle "+x.aisle:"—",price:x.price,stock:x.storeStock==null?null:x.storeStock,at:at||Date.now(),query:q}}
 async function hdLiveFetch(slot,q){const st=hdStore();if(!st){openSheet(hdStoreView(slot));return}
   const r=hdLiveRes[slot]={q,items:[],loading:true,err:null,note:""};hdQ="";if(document.querySelector(`[data-hdq="${slot}"]`))openSheet(hdList(slot));
   try{const j=await window.__hdFetch({action:"search",q,country:st.c==="US"?"us":"ca",store:st.num});
@@ -427,7 +428,7 @@ function hdListLive(slot){const j=job(),st=hdStore(),cur=(j.hd||{})[slot],r=hdLi
   <div class="sec"><div class="list">${!st?`<div class="empty">Choose your Home Depot store to see products, prices and stock.</div>`:!r||r.loading?`<div class="empty">Asking Home Depot…</div>`:r.err?`<div class="empty" style="color:#d33">${esc(r.err)}</div>`:items.length?items.map(row).join(""):`<div class="empty">Nothing found. Try other words.</div>`}</div></div>
   ${cur?`<button class="big" style="background:var(--card);color:var(--ink)" data-hd="clear" data-slot="${esc(slot)}">Don't use a Home Depot product</button>`:""}`}
 function hdDetailLive(slot,pid){const p=hdProd(pid),st=hdStore(),j=job(),cur=(j.hd||{})[slot],c=hdCached(p),s=p.stock,area=p.unit!=="piece",sz=area?p.cov:p.len;
-  const inst=cur&&cur.pid===pid&&cur.install!=null?cur.install:"",instLab=area?"$/sq ft":"$/LF",per=sz>0?hdMoney(c.price/sz)+(area?" per sq ft":" per linear ft"):"";
+  const inst=cur&&cur.pid===pid&&cur.install!=null?cur.install:"",instLab=area?"$/sq ft":"$/LF",per=sz>0?hdMoney(c.price/(sz*(area?1:(p.pack||1))))+(area?" per sq ft":" per linear ft")+(!area&&(p.pack||1)>1?" · pack of "+p.pack:""):"";
   return `<header><button class="back" data-hd="pick" data-slot="${esc(slot)}">‹ Back</button><h1 style="font-size:18px;text-align:center">Product</h1><span style="width:56px"></span></header>
   <div style="margin:12px 16px">${hdSvg(p,1)}</div>
   <div class="sec" style="margin-top:8px"><div class="mono" style="color:var(--sub);font:600 12px system-ui">${esc(p.brand)}${p.model?" · Model "+esc(p.model):""}</div><h2 style="font-size:18px;margin:4px 0 6px">${esc(p.title)}</h2>
