@@ -261,6 +261,8 @@ const hasPro=()=>!!S.pro||trialLeft()>0;
 if(!S.doorFix1){S.jobs.forEach(j=>{const counted=[];j.rooms.forEach(r=>{if(!r.shape||!r.shape.doors)return;
   r.frames=r.shape.doors.filter(d=>{const m=[(d.a[0]+d.b[0])/2,(d.a[1]+d.b[1])/2];if(counted.some(q=>Math.hypot(q[0]-m[0],q[1]-m[1])<1.2))return false;counted.push(m);return true}).length})});S.doorFix1=1;try{(localStorage.setItem(FQKEY,JSON.stringify(S)),window.__cloudSave&&window.__cloudSave())}catch(e){}}
 const $=s=>document.querySelector(s);
+// spreadsheet text: anything Excel would run as a formula gets a ' in front (phone numbers and plain numbers stay as they are)
+const xlText=v=>{const s=String(v??"");return /^\s*[=@]|^[\t\r]|^\s*[+\-](?![\d\s().\-]*$)/.test(s)?"'"+s:s};window.xlText=xlText;
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=v=>v.toLocaleString(S.rates.cur==="USD"?"en-US":"en-CA",{style:"currency",currency:S.rates.cur||"CAD"});
 const n0=(v,d=0)=>(+v||0).toLocaleString("en-CA",{maximumFractionDigits:d});
@@ -1455,7 +1457,7 @@ document.addEventListener("click",e=>{
   if(A==="enterApp"){const sp=$("#splash");sp.classList.add("gone");setTimeout(()=>sp.remove(),500);return}
   if(A==="matLocked"){openSheet(paywall());return}
   if(A==="scanLocked"){tip("noLidar","Scanning needs a LiDAR iPhone","Room scanning works on an iPhone Pro or iPad Pro with LiDAR. On this device, tap <b>＋ Add room</b> and type the length and width instead.");return}
-  if(A==="errCsv"){const L=[...(S.errLog||[]),...(window.TS_LIVE||S.hideSampleErr?[]:sampleErrs())].sort((a,b)=>b.at-a.at),q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+  if(A==="errCsv"){const L=[...(S.errLog||[]),...(window.TS_LIVE||S.hideSampleErr?[]:sampleErrs())].sort((a,b)=>b.at-a.at),q=v=>`"${xlText(v).replace(/"/g,'""')}"`;
     const csv=["When,User,Plan,Type,Where,What happened,Tip shown",...L.map(e=>[new Date(e.at).toISOString(),e.user,e.plan+(e.trial?" (trial)":""),e.kind==="app"?"App error":"User mistake",e.where,e.msg,e.kind==="app"?"":e.tip?"Yes":"No"].map(q).join(","))].join("\n");
     navigator.clipboard?.writeText(csv).then(()=>toast("Copied as a spreadsheet (CSV)"),()=>toast("Copy not allowed here"));return}
   if(A==="errHideSample"){S.hideSampleErr=1;save();render();return}
@@ -1674,7 +1676,7 @@ const count=id=>A.filter(a=>a.apps&&a.apps[id]).length,d=v=>v&&v.toDate?v.toDate
 return `${bar()}<div class="wrap"><div class="mono">Owner tools · only you</div><h2>Accounts and reports</h2>
 <div class="stats"><div class="stat"><span class="muted">Accounts</span><b>${A.length}</b></div>${PRODUCTS.map(p=>`<div class="stat"><span class="muted">${E(p.name)}</span><b>${count(p.id)}</b></div>`).join("")}<div class="stat"><span class="muted">Estimates</span><b>${A.reduce((s,a)=>s+(a.est||0),0)}</b></div><div class="stat"><span class="muted">Invoices</span><b>${A.reduce((s,a)=>s+(a.inv||0),0)}</b></div></div>
 <div style="display:flex;gap:10px;flex-wrap:wrap;margin:0 0 12px"><input type="search" placeholder="Search name, business or email" value="${E(P.q||"")}" data-search style="flex:1;min-width:220px"><button class="pbtn lit" data-p="excel">⬇ Download Excel</button></div>
-<div class="scroll"><table class="tbl"><thead><tr><th>Name</th><th>Business</th><th>Email</th><th>Apps</th><th>Joined</th><th>Estimates</th><th>Invoices</th><th>Last active</th></tr></thead><tbody>${rows.map(a=>`<tr><td><b>${E(a.name)}</b></td><td>${E(a.biz)}</td><td>${E(a.email)}</td><td>${Object.keys(a.apps||{}).filter(k=>a.apps[k]).map(x=>`<span class="pill">${E((PRODUCTS.find(p=>p.id===x)||{name:x}).name)}</span>`).join("")}</td><td>${E(d(a.createdAt))}</td><td>${a.est||0}</td><td>${a.inv||0}</td><td>${E(d(a.lastActive))}</td></tr>`).join("")}</tbody></table></div>
+<div class="scroll"><table class="tbl"><thead><tr><th>Name</th><th>Business</th><th>Email</th><th>Apps</th><th>Joined</th><th>Estimates</th><th>Invoices</th><th>Last active</th></tr></thead><tbody>${rows.map(a=>`<tr><td><b>${E(a.name)}</b></td><td>${E(a.biz)}</td><td>${E(a.email)}</td><td>${Object.keys(a.apps||{}).filter(k=>a.apps[k]).map(x=>`<span class="pill">${E((PRODUCTS.find(p=>p.id===x)||{name:x}).name)}</span>`).join("")}</td><td>${E(d(a.createdAt))}</td><td>${E(a.est||0)}</td><td>${E(a.inv||0)}</td><td>${E(d(a.lastActive))}</td></tr>`).join("")}</tbody></table></div>
 <p class="note">To give someone another app, open their account in the Firebase console (accounts › their id › apps) until payments are connected.</p>
 <button class="pbtn ghost" data-p="apps" style="margin-top:8px">‹ My apps</button></div>`}
 function verify(){return `${bar()}<div class="wrap"><div class="narrow"><div class="mono">One more step</div><h2>Check your email</h2><p class="muted" style="margin:0 0 18px">We sent a link to <b style="color:#fbf7f2">${E(P.user.email)}</b>. Tap it to confirm your email, then come back and press the button below. This keeps your account safe.</p>
@@ -1682,9 +1684,9 @@ function verify(){return `${bar()}<div class="wrap"><div class="narrow"><div cla
 <p class="note">Wrong email? <a href="#" data-p="signout" style="color:#9ff6ff">Sign out</a> and create the account again. Check your spam folder too.</p></div></div>`}
 function render(){const v=P.user&&!P.user.emailVerified&&!["home","signin","create","reset"].includes(P.view)?"verify":P.view;el.innerHTML=({home,signin,create,reset,apps,admin,verify}[v]||home)();el.scrollTop=0}
 
-async function loadAccounts(){try{const snap=await getDocs(collection(db,"accounts"));P.accounts=snap.docs.map(d=>({id:d.id,...d.data()}));}catch(e){P.accounts=[];toast("Couldn't load accounts: "+(e.code||e.message))}if(P.view==="admin")render()}
+async function loadAccounts(){try{const snap=await getDocs(collection(db,"accounts"));const n=v=>typeof v==="number"&&isFinite(v)&&v>0?Math.floor(v):0;P.accounts=snap.docs.map(d=>{const a=d.data();return {...a,id:d.id,est:n(a.est),inv:n(a.inv)}});/* customers write est/inv themselves: only ever plain numbers here */}catch(e){P.accounts=[];toast("Couldn't load accounts: "+(e.code||e.message))}if(P.view==="admin")render()}
 function excel(){const A=P.accounts||[],d=v=>v&&v.toDate?v.toDate().toISOString().slice(0,10):"",cols=["Name","Business","Email","Apps","Joined","Estimates","Invoices","Last active"];
-  const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+  const q=v=>`"${xlText(v).replace(/"/g,'""')}"`;
   const csv="﻿"+[cols.map(q).join(","),...A.map(a=>[a.name,a.biz,a.email,Object.keys(a.apps||{}).filter(k=>a.apps[k]).join(" + "),d(a.createdAt),a.est||0,a.inv||0,d(a.lastActive)].map(q).join(","))].join("\r\n");
   const url=URL.createObjectURL(new Blob([csv],{type:"text/csv"})),l=document.createElement("a");l.href=url;l.download=`TradeScan3D accounts ${new Date().toISOString().slice(0,10)}.csv`;document.body.appendChild(l);l.click();l.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);toast("Downloaded · opens in Excel")}
 
