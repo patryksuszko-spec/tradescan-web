@@ -235,7 +235,8 @@ const REF="Refinish (sand & varnish)",FT=["Laminate","Vinyl plank","Engineered h
 const START={"Refinish (sand & varnish)":[3.5,.6,0,0],"Laminate":[2.5,3,10,20],"Vinyl plank":[2.5,3.5,10,22],"Engineered hardwood":[4,6,10,22],"Solid hardwood":[5,7,10,20],"Tile":[7,4,12,12],"Large format tile":[11,6,15,16],"Carpet":[1.75,3.5,8,0]};
 const defRates=()=>({biz:{name:"",phone:"",email:"",address:"",tax:""},floors:Object.fromEntries(FT.map(t=>[t,{install:START[t][0],material:START[t][1],waste:START[t][2],box:START[t][3]}])),defFloor:"Laminate",supply:false,removal:1.25,level:2.5,underlay:.6,bbInstall:2.5,bbRemove:1,bbMat:1.5,qr:2,qrMat:.9,stock:[8,10,12,14,16],cut:.25,door:2.67,doorFrame:25,transition:40,stair:75,riser:25,topNosing:60,closet:50,minimum:600,rem:{on:true,days:10,max:3,subj:"Friendly reminder: Invoice #{number}",email:"Hi {name},\n\nI hope all is well and that you're enjoying your new floors!\n\nThis is a friendly reminder that invoice #{number} for {total}, sent on {date}, is still showing as open. I've attached a copy for your convenience.\n\nIf you've already sent payment, thank you, and please disregard this note. Otherwise, I'd appreciate payment at your earliest convenience. If you have any questions at all, just reply to this email or call me at {phone}.\n\nThank you again for choosing {business}. It was a pleasure working with you.\n\nBest regards,\n{business}",text:"Hi {name}, hope all is well and you're enjoying the new floors! Just a friendly reminder that invoice #{number} for {total} is still open. If it's already paid, thank you! Any questions, call me at {phone}. – {business}"},cur:"CAD",showPB:true,taxName:"HST",taxPct:13,valid:30});
 let S={jobs:[],rates:defRates(),pro:false};
-try{const d=JSON.parse(localStorage.getItem(FQKEY)||"null");if(d)S=Object.assign(S,d)}catch(e){}
+try{const d=JSON.parse(localStorage.getItem(FQKEY)||"null");if(d)S=Object.assign(S,d);window.__fqHad=!!d;window.__fqBase=localStorage.getItem(FQKEY.replace("fq:","fqb:"))}catch(e){}
+S.jobs=Array.isArray(S.jobs)?S.jobs.filter(j=>j&&typeof j==="object"):[];
 if(!S.rates.stock){S.rates.stock=[8,10,12,14,16];S.rates.cut=.25}
 if(!S.cut3){if(S.rates.cut===.5)S.rates.cut=.25;S.jobs.forEach(j=>{if(j.rates&&j.rates.cut===.5)j.rates.cut=.25});S.cut3=1}
 if(!S.rates.rem)S.rates.rem=defRates().rem;
@@ -249,6 +250,8 @@ const peekNo=k=>{let n=k==="Estimate"?S.num.est:S.num.inv;const used=new Set(S.j
 const takeNo=k=>{const n=peekNo(k);if(k==="Estimate")S.num.est=n+1;else S.num.inv=n+1;return n};
 let numStart={Estimate:"",Invoice:""};
 const save=()=>{try{(localStorage.setItem(FQKEY,JSON.stringify(S)),window.__cloudSave&&window.__cloudSave())}catch(e){}};
+window.__fqKey=FQKEY;window.__fqState=()=>JSON.stringify(S);
+window.__fqApply=o=>{S=Object.assign(S,o);S.jobs=o.jobs;const a=document.activeElement;if(!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))){render()}};
 let setSub=null,sendOpen=false,tab="jobs",filter="Estimates",cur=null,step=0,roomIx=null,plan="annual",prices=false,fp=false,renameIx=null,fpMode="plan",drawer=null,fromCab=false;
 if(!S.proDefault){S.pro=true;S.proDefault=1}
 // 7-day free trial: everything works, then a subscription is needed for the whole app.
@@ -1623,6 +1626,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWith
 import { initializeAppCheck, ReCaptchaEnterpriseProvider, getToken as getAppCheckToken } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js";
 import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, getDocs, serverTimestamp }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { runTransaction } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const fb = initializeApp({
   apiKey: "AIzaSyDabZuRCluKku2JUe5OQqcfmoxH1gcQTWo",
@@ -1707,18 +1711,72 @@ window.__hdFetch=async(params)=>{
   if(!r.ok) throw new Error(j.error||("Home Depot error "+r.status));
   return j;
 };
-window.__cloudSave=()=>{if(!P.user)return;clearTimeout(pushT);pushT=setTimeout(pushNow,1500)};
-async function pushNow(){const u=P.user;if(!u||!u.emailVerified)return;const key="fq:"+u.uid,json=ls.get(key);if(!json)return;
-  const ms=Date.now();
-  try{await setDoc(stateRef(u.uid),{json,modifiedMs:ms,modified:serverTimestamp()});ls.set("fqm:"+u.uid,String(ms));
-    let est=0,inv=0;try{const S=JSON.parse(json);for(const j of S.jobs||[]){if(j.demo)continue;if(j.kind==="Invoice")inv++;else est++}}catch(e){}
-    updateDoc(doc(db,"accounts",u.uid),{est,inv,lastActive:serverTimestamp()}).catch(()=>{});
-  }catch(e){toast("Not saved online yet: "+(e.code||e.message)+". It's kept on this computer.")}}
-async function pullFloors(uid){if(!auth.currentUser||!auth.currentUser.emailVerified)return false;try{const s=await getDoc(stateRef(uid));const key="fq:"+uid;
-  if(!s.exists()){if(ls.get(key))pushNow();return false}
-  const cloud=s.data(),localMs=+(ls.get("fqm:"+uid)||0);
-  if((cloud.modifiedMs||0)>localMs||!ls.get(key)){ls.set(key,cloud.json);ls.set("fqm:"+uid,String(cloud.modifiedMs||Date.now()));return true}
-  }catch(e){toast("Couldn't load your jobs: "+(e.code||e.message))}return false}
+// The page holds one account's jobs (the one it was loaded for). Another account signed in meanwhile never touches them.
+const pageUid=(()=>{const k=window.__fqKey||"";return k.startsWith("fq:")&&k!=="fq:guest"?k.slice(3):null})();
+const mineNow=()=>!!(P.user&&pageUid===P.user.uid);
+// `base` = fingerprints of the last copy this page agreed on with the cloud. What differs from it was changed here, and only
+// those changes are laid on top of the newest cloud copy. So two computers open at once both keep their work.
+const fp=o=>{const s=JSON.stringify(o)??"";let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}
+  a=Math.imul(a^(a>>>16),2246822507)^Math.imul(b^(b>>>13),3266489909);b=Math.imul(b^(b>>>16),2246822507)^Math.imul(a^(a>>>13),3266489909);return s.length+":"+(b>>>0).toString(36)+(a>>>0).toString(36)};
+const jobsOf=o=>Array.isArray(o&&o.jobs)?o.jobs.filter(j=>j&&typeof j==="object"):[];
+const prints=o=>({jobs:Object.fromEntries(jobsOf(o).map(j=>[j.id,fp(j)])),rest:Object.fromEntries(Object.keys(o||{}).filter(k=>k!=="jobs").map(k=>[k,fp(o[k])]))});
+const same=(x,y)=>{const a=prints(x),b=prints(y);return ["jobs","rest"].every(k=>{const p=Object.keys(a[k]),q=Object.keys(b[k]);return p.length===q.length&&p.every(i=>a[k][i]===b[k][i])})};
+function merge(cloud,base,mine){
+  const B=base||{jobs:{},rest:{}},cj=new Map(jobsOf(cloud).map(j=>[j.id,j])),lj=new Map(jobsOf(mine).map(j=>[j.id,j]));
+  const edited=j=>base?B.jobs[j.id]!==fp(j):!cj.has(j.id);     // never agreed on anything yet: the cloud's copy of a job is the real one
+  const jobs=[];
+  for(const j of cj.values())if(!lj.has(j.id)&&!(j.id in B.jobs&&B.jobs[j.id]===fp(j)))jobs.push(j);   // new there (or deleted here but changed there since: kept)
+  for(const j of lj.values()){if(edited(j))jobs.push(j);else if(cj.has(j.id))jobs.push(cj.get(j.id))}   // unchanged here and gone there: deleted there
+  const out={...mine};
+  for(const k of new Set([...Object.keys(cloud),...Object.keys(mine)])){if(k==="jobs")continue;
+    const here=k in mine&&(base?B.rest[k]!==fp(mine[k]):!(k in cloud));
+    if(!here){if(k in cloud)out[k]=cloud[k];else delete out[k]}}
+  if(cloud.num&&mine.num)out.num={est:Math.max(+cloud.num.est||0,+mine.num.est||0),inv:Math.max(+cloud.num.inv||0,+mine.num.inv||0)};
+  out.jobs=jobs;return out}
+let base=null;try{base=JSON.parse(window.__fqBase||"null")}catch(e){}
+const keep=o=>{if(!pageUid)return;ls.set("fq:"+pageUid,JSON.stringify(o));ls.set("fqb:"+pageUid,JSON.stringify(base))};
+let dirty=false,pushing=null;
+function notice(m){let b=document.getElementById("syncNote");if(!m){if(b)b.remove();return}
+  if(!b){b=document.createElement("div");b.id="syncNote";b.setAttribute("role","status");b.style.cssText="position:fixed;left:12px;right:12px;bottom:84px;z-index:9999;margin:auto;max-width:560px;background:#7a1f12;color:#fff;border-radius:12px;padding:10px 14px;font:600 14px/1.35 system-ui,sans-serif;box-shadow:0 6px 24px #0008";document.body.appendChild(b)}b.textContent=m}
+window.__cloudSave=()=>{if(!mineNow())return;dirty=true;ls.set("fqb:"+pageUid,JSON.stringify(base));clearTimeout(pushT);pushT=setTimeout(pushNow,1500)};
+// Saves this page's changes. True when everything here is safely online.
+async function pushNow(){
+  if(!mineNow()||!P.user.emailVerified)return false;
+  if(pushing){await pushing;if(!dirty)return true}
+  clearTimeout(pushT);
+  const run=(async()=>{const uid=pageUid,mine=JSON.parse(window.__fqState()),b=base,ms=Date.now();dirty=false;
+    try{
+      const m=await runTransaction(db,async t=>{const s=await t.get(stateRef(uid));let cloud=null;if(s.exists())cloud=JSON.parse(s.data().json);
+        const r=cloud?merge(cloud,b,mine):mine;t.set(stateRef(uid),{json:JSON.stringify(r),modifiedMs:ms,modified:serverTimestamp()});return r});
+      if(!mineNow())return false;
+      const now=JSON.parse(window.__fqState()),next=same(now,mine)?m:merge(m,prints(mine),now);   // typed while it was saving: kept on top
+      base=prints(m);if(!same(next,now))window.__fqApply(next);keep(next);ls.set("fqm:"+uid,String(ms));
+      let est=0,inv=0;for(const j of jobsOf(m)){if(j.demo)continue;if(j.kind==="Invoice")inv++;else est++}
+      updateDoc(doc(db,"accounts",uid),{est,inv,lastActive:serverTimestamp()}).catch(()=>{});
+      if(!dirty)notice("");return !dirty;
+    }catch(e){dirty=true;notice("Not saved online yet ("+(e.code||e.message)+"). Your work is kept on this computer and will be sent again.");clearTimeout(pushT);pushT=setTimeout(pushNow,15000);return false}})();
+  pushing=run;try{return await run}finally{if(pushing===run)pushing=null}}
+// Closing or leaving the tab: send what's waiting. Coming back to it: take in what other computers saved.
+let seenAt=Date.now();
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){if(dirty)pushNow()}else if(mineNow()&&loadedOK&&Date.now()-seenAt>20000){seenAt=Date.now();pushNow()}});
+window.addEventListener("pagehide",()=>{if(dirty)pushNow()});
+window.addEventListener("online",()=>{if(dirty)pushNow()});
+let loadedOK=false;
+// The cloud's copy when the page opens. True when the page has to load again to show it.
+async function pullFloors(uid){if(!auth.currentUser||!auth.currentUser.emailVerified)return false;
+  try{const s=await getDoc(stateRef(uid)),key="fq:"+uid;let local=null,b=null;
+    try{local=JSON.parse(ls.get(key)||"null");b=JSON.parse(ls.get("fqb:"+uid)||"null")}catch(e){}
+    if(!s.exists()){loadedOK=true;if(local&&pageUid===uid)window.__cloudSave();return false}
+    const d=s.data(),cloud=JSON.parse(d.json);
+    if(!b&&local&&+(ls.get("fqm:"+uid)||0)===(d.modifiedMs||0))b=prints(cloud);          // saved by the version before this one
+    const m=local?merge(cloud,b,local):cloud;
+    const change=!local||!same(m,local);
+    if(change||!b){ls.set(key,JSON.stringify(m));ls.set("fqb:"+uid,JSON.stringify(prints(cloud)))}
+    if(pageUid===uid)base=prints(cloud);
+    loadedOK=true;notice("");
+    if(!change&&pageUid===uid&&!same(m,cloud))window.__cloudSave();    // left over from last time (closed too quickly, no signal)
+    return change;
+  }catch(e){loadedOK=false;toast("Couldn't load your jobs: "+(e.code||e.message)+". Try again.")}return false}
 
 async function ensureAccount(u,extra){const ref=doc(db,"accounts",u.uid);let s=await getDoc(ref);
   if(!s.exists()){await setDoc(ref,{name:(extra&&extra.name)||u.displayName||"",biz:(extra&&extra.biz)||"",email:u.email||"",apps:{floors:true},createdAt:serverTimestamp(),lastActive:serverTimestamp()});s=await getDoc(ref)}
@@ -1727,24 +1785,32 @@ async function ensureAccount(u,extra){const ref=doc(db,"accounts",u.uid);let s=a
 let pendingExtra=null;
 onAuthStateChanged(auth,async u=>{
   P.user=u;P.acct=null;P.owner=false;P.accounts=null;
-  if(!u){if(ls.get("tsCurrent")){ls.del("tsCurrent");location.reload();return}P.ready=true;P.view=["signin","create","reset"].includes(P.view)?P.view:"home";render();return}
+  if(pageUid&&(!u||u.uid!==pageUid)){back.classList.add("hide");el.classList.remove("hide");el.textContent=""}   // signed out or someone else signed in (maybe in another tab): the old account's jobs are covered at once
+  if(!u){const t=ls.get("tsCurrent");if(pageUid||t){if(!t||t===pageUid||!pageUid)ls.del("tsCurrent");if(pageUid){ss.set("tsView","home");location.reload();return}}P.ready=true;P.view=["signin","create","reset"].includes(P.view)?P.view:"home";render();return}
   try{P.acct=await ensureAccount(u,pendingExtra);pendingExtra=null}catch(e){toast("Account problem: "+(e.code||e.message))}
   try{P.owner=(await getDoc(doc(db,"admins",u.uid))).exists()}catch(e){P.owner=false}
   const needReload=await pullFloors(u.uid);
   const tries=+(ss.get("tsReloads")||0);
-  if((ls.get("tsCurrent")!==u.uid||needReload)&&tries<3){ss.set("tsReloads",String(tries+1));ls.set("tsCurrent",u.uid);ss.set("tsView",ss.get("tsView")||"apps");location.reload();return}
+  if((pageUid!==u.uid||needReload)&&tries<3){ss.set("tsReloads",String(tries+1));ls.set("tsCurrent",u.uid);ss.set("tsView",ss.get("tsView")||"apps");location.reload();return}
   ss.set("tsReloads","0");
   P.ready=true;const v=ss.get("tsView");
-  if(v==="floors"&&has("floors")&&u.emailVerified){P.view="apps";render();openFloors()}else{P.view=v&&v!=="floors"&&v!=="signin"&&v!=="create"?v:"apps";render()}
+  if(v==="floors"&&has("floors")&&u.emailVerified){P.view="apps";render();if(loadedOK||window.__fqHad)openFloors()}else{P.view=v&&v!=="floors"&&v!=="signin"&&v!=="create"?v:"apps";render()}
 });
 
 el.addEventListener("click",async e=>{const t=e.target.closest("[data-p],[data-open-app],[data-add]");if(!t)return;
   if(t.tagName==="A")e.preventDefault();
-  if(t.dataset.openApp){if(!P.user||!P.user.emailVerified){render();return}openFloors();return}
+  if(t.dataset.openApp){if(!P.user||!P.user.emailVerified){render();return}
+    if(pageUid!==P.user.uid){location.reload();return}
+    if(!loadedOK&&!window.__fqHad){if(await pullFloors(P.user.uid)){ss.set("tsReloads","0");ss.set("tsView","floors");location.reload();return}if(!loadedOK)return}   // never opens an empty list because the jobs couldn't be read
+    openFloors();return}
   if(t.dataset.add){toast(`Adding ${PRODUCTS.find(p=>p.id===t.dataset.add).name} comes with online payments.`);return}
   const v=t.dataset.p;
   if(v==="apple"){toast("Sign in with Apple is coming soon. Use email for now.");return}
-  if(v==="signout"){ss.set("tsView","home");await pushNow();ls.del("tsCurrent");await signOut(auth);return}
+  if(v==="signout"){const uid=P.user&&P.user.uid;
+    const safe=!dirty&&!pushing&&loadedOK||await Promise.race([pushNow(),new Promise(r=>setTimeout(()=>r(false),6000))]);
+    if(!safe&&dirty&&mineNow()&&!confirm("Some changes aren't saved online yet. Sign out anyway? They stay on this computer and are sent the next time you sign in here."))return;
+    ss.set("tsView","home");clearTimeout(pushT);if(safe&&uid)for(const k of ["fq:","fqb:","fqm:"])ls.del(k+uid);   // nothing of your customers stays behind
+    ls.del("tsCurrent");await signOut(auth);return}
   if(v==="excel"){excel();return}
   if(v==="resend"){try{await sendEmailVerification(P.user);toast("Sent. Check your inbox.")}catch(err){toast(msg(err))}return}
   if(v==="verified"){try{await reload(P.user);if(auth.currentUser.emailVerified){await auth.currentUser.getIdToken(true);toast("Email confirmed. Welcome!");location.reload()}else toast("Not confirmed yet. Tap the link in the email first.")}catch(err){toast(msg(err))}return}
