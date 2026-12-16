@@ -565,7 +565,10 @@ const xwSum=r=>(r.xw||[]).reduce((t,v)=>t+Math.max(0,+v||0),0);
 const earlierJobs=j=>{const n=(j.cust.name||"").trim().toLowerCase();return n?S.jobs.filter(x=>x.id!==j.id&&x.kind==="Estimate"&&(x.cust.name||"").trim().toLowerCase()===n&&x.created<j.created).length:0};
 const lab=t=>t===NONE?"None":t==="Tile"?"Small format tile":t;
 const bb=r=>Math.max(0,r.perim-r.open)+xwSum(r);
-const rfor=j=>j&&j.rates?{...j.rates,rem:S.rates.rem,biz:S.rates.biz,taxName:S.rates.taxName,taxPct:S.rates.taxPct,valid:S.rates.valid}:S.rates;
+// Once a quote is sent (or it's an invoice) its prices and tax stay as they were, whatever My rates says later.
+const lockJob=j=>{if(j.taxLock)return;j.taxLock={n:S.rates.taxName,p:S.rates.taxPct};if(!j.rates){const {biz,rem,...r}=JSON.parse(JSON.stringify(S.rates));j.rates=r;j.keptRates=1}};
+const lockSent=()=>S.jobs.forEach(j=>{if(j.status!=="Draft"||j.kind==="Invoice")lockJob(j)});
+const rfor=j=>j&&j.rates?{...j.rates,rem:S.rates.rem,biz:S.rates.biz,taxName:j.taxLock?j.taxLock.n:S.rates.taxName,taxPct:j.taxLock?j.taxLock.p:S.rates.taxPct,valid:S.rates.valid}:S.rates;
 
 function wallRuns(r,R){
   let w;
@@ -746,7 +749,7 @@ function jobView(){
     <div class="sec"><h3>Discount</h3><div class="list">${num("disc",j.disc,"Discount","%")}</div></div>
     <div class="sec"><h3>Extra charges</h3><div class="list">${j.extras.map((e,i)=>`<div class="row"><input type="text" placeholder="e.g. Move furniture" data-k="extras.${i}.t" value="${esc(e.t)}"><input class="num" inputmode="decimal" data-k="extras.${i}.a" value="${esc(e.a)}"><button class="back" data-delx="${i}" aria-label="Remove">✕</button></div>`).join("")}<button class="btnrow" data-act="addExtra">+ Add extra charge</button></div></div>
     <div class="sec"><h3>Notes on the quote</h3><div class="list"><div class="row"><textarea rows="3" placeholder="Notes" data-k="notes">${esc(j.notes)}</textarea></div></div></div></div>`}
-  if(step===3){const q=quote(j),R=S.rates;
+  if(step===3){const q=quote(j),R=rfor(j);
     body=`<div class="sec qmeas"><div class="list">${tiles(q.m,1)}</div></div>
     <div class="jobscroll">
     <div class="sec"><h3>Price</h3><div class="list">${q.L.length?q.L.map(l=>l.k?`<div class="row" style="flex-wrap:wrap"><div class="l" style="flex-basis:60%">${esc(l.t)}</div><b class="money">${money(l.a)}</b><div style="flex-basis:100%;display:flex;align-items:center;gap:6px;color:var(--sub);font-size:14px">${l.q?esc(l.q)+" ×":""} $<input class="num" inputmode="decimal" data-lk="${esc(l.k)}" value="${+(+l.r).toFixed(2)}" style="background:var(--accs)"></div></div>`:`<div class="row"><div class="l">${esc(l.t)}<small>${esc(l.d)}</small></div><span class="money">${money(l.a)}</span></div>`).join(""):`<div class="empty">Add rooms to see the price.</div>`}
@@ -819,7 +822,7 @@ function jobRows(j,X){
 function jobPricesView(){
   const j=job(),X=j.rates||S.rates;
   return `<header><button class="back" data-act="closePrices">‹ Back</button><h1 style="font-size:20px;text-align:center">Prices for #${j.no}</h1><span style="width:60px"></span></header>
-  <div class="sec"><div class="list"><div class="row"><span class="l" style="font-size:14px">${j.rates?"This job has its own prices. My rates are not changed.":"Using your standard rates. Change any price below for this job only."}</span></div>${j.rates?`<button class="btnrow" style="color:var(--bad)" data-act="resetJobRates">Reset to my standard rates</button>`:""}</div></div>
+  <div class="sec"><div class="list"><div class="row"><span class="l" style="font-size:14px">${j.keptRates?"These are the prices this was sent with. They stay the same when My rates change. Change any price below for this job only.":j.rates?"This job has its own prices. My rates are not changed.":"Using your standard rates. Change any price below for this job only."}</span></div>${j.rates?`<button class="btnrow" style="color:var(--bad)" data-act="resetJobRates">Reset to my standard rates</button>`:""}</div></div>
   ${hdPricesEntry(j)}
   ${showAllPrices?priceRows("J",X):jobRows(j,X)}
   <div class="sec"><div class="list"><label class="row"><span class="l">Show all prices</span><input type="checkbox" class="sw" data-showall ${showAllPrices?"checked":""}></label></div><p class="note">${showAllPrices?"Showing every price.":"Only the prices this job uses are shown."}</p></div>
@@ -952,7 +955,7 @@ function matView(j,via){
 }
 
 function costBlock(q,doc){
-  if(!q.MC.length)return"";const R=S.rates,tx=q.mcs*R.taxPct/100;
+  if(!q.MC.length)return"";const R=rfor(job()||{}),tx=q.mcs*R.taxPct/100;
   const rows=q.MC.map(c=>doc?`<div class="r"><div>${esc(c.t)}<small>${esc(c.d)}</small></div><span class="money">${money(c.a)}</span></div>`:`<div class="row"><div class="l">${esc(c.t)}<small>${esc(c.d)}</small></div><span class="money">${money(c.a)}</span></div>`).join("");
   const tot=(l,v,b)=>doc?`<div class="r"><${b?"b":"span"}>${l}</${b?"b":"span"}><${b?"b":"span"}>${money(v)}</${b?"b":"span"}></div>`:`<div class="row${b?" tot":""}"><span class="l"${b?"":' style="color:var(--sub)"'}>${l}</span><span class="money">${money(v)}</span></div>`;
   const np=q.NP.length?`Not priced: ${q.NP.join(", ")}.`:"";
@@ -969,7 +972,7 @@ function matListView(j){
 }
 
 function docView(j,via){
-  const q=quote(j),R=S.rates,b=R.biz,c=j.cust;
+  const q=quote(j),R=rfor(j),b=R.biz,c=j.cust;
   const until=new Date(new Date(j.created).getTime()+R.valid*864e5).toLocaleDateString("en-CA");
   return `<header><button class="back" data-act="close">Close</button><h1 style="font-size:18px;text-align:center">${esc(via)}</h1><button class="back" data-act="copyDoc">Copy</button></header>
   <p class="note">Test version preview. In the App Store app this opens Mail, Messages, the share menu or the printer with this PDF attached.${j.kind==="Estimate"?" Try the orange Accept button at the bottom to see what your customer sees and the alert you get.":""}</p>
@@ -1380,8 +1383,8 @@ function cabinetView(){
 
 function setPath(path,val){
   let o,ks=path.split(".");
-  if(ks[0]==="J"){const j=job();if(!j.rates)j.rates=JSON.parse(JSON.stringify(S.rates));o=j.rates;ks.shift()}
-  else if(ks[0]==="R"){o=S.rates;ks.shift()}else if(ks[0]==="r"){o=job().rooms[roomIx];ks.shift()}else o=job();
+  if(ks[0]==="J"){const j=job();if(!j.rates)j.rates=JSON.parse(JSON.stringify(S.rates));delete j.keptRates;o=j.rates;ks.shift()}
+  else if(ks[0]==="R"){lockSent();o=S.rates;ks.shift()}else if(ks[0]==="r"){o=job().rooms[roomIx];ks.shift()}else o=job();
   for(let i=0;i<ks.length-1;i++)o=o[ks[i]];
   const k=ks.at(-1),old=o[k];
   o[k]=typeof old==="number"?(parseFloat(String(val).replace(",","."))||0):val;
@@ -1430,14 +1433,14 @@ document.addEventListener("click",e=>{
   if(A==="cabBack"){drawer=null;render();scrollTo(0,0);return}
   if(A==="openPrices"){prices=true;showAllPrices=!job().rooms.length;render();scrollTo(0,0)}
   if(A==="closePrices"){prices=false;render();scrollTo(0,0)}
-  if(A==="resetJobRates"){delete job().rates;save();render();toast("Back to your standard rates")}
+  if(A==="resetJobRates"){const j=job(),kept=j.taxLock||j.status!=="Draft"||j.kind==="Invoice";delete j.rates;delete j.taxLock;delete j.keptRates;if(kept)lockJob(j);save();render();toast("Back to your standard rates")}
   if(A==="roomRateReset"){const r=job().rooms[roomIx];delete r.installRate;delete r.materialRate;save();render()}
   if(A==="rooms"){roomIx=null;render()}
   if(A==="addRoom"){step=1;const j=job();j.rooms.push(newRoom("Room "+(j.rooms.length+1),NONE));save();roomIx=j.rooms.length-1;render();scrollTo(0,0)}
   if(A==="addStairs"){step=1;const j=job(),r=newRoom("Stairs",NONE);j.rooms.push(r);save();roomIx=j.rooms.length-1;render();scrollTo(0,0)}
   if(A==="delRoom"){job().rooms.splice(roomIx,1);roomIx=null;save();render()}
   if(A==="addExtra"){job().extras.push({t:"",a:0});save();render()}
-  if(A==="invoice"){if(!hasPro()){openSheet(paywall());return}const est=job(),inv=JSON.parse(JSON.stringify(est));inv.id=uid();inv.no=takeNo("Invoice");inv.kind="Invoice";inv.status="Draft";delete inv.sentDate;inv.remLog=[];inv.created=Date.now();S.jobs.unshift(inv);if(["Draft","Sent"].includes(est.status))est.status="Accepted";save();render();toast(`Invoice #${inv.no} created — see Jobs → Invoices`)}
+  if(A==="invoice"){if(!hasPro()){openSheet(paywall());return}const est=job();lockJob(est);const inv=JSON.parse(JSON.stringify(est));inv.id=uid();inv.no=takeNo("Invoice");inv.kind="Invoice";inv.status="Draft";delete inv.sentDate;inv.remLog=[];inv.created=Date.now();S.jobs.unshift(inv);if(["Draft","Sent"].includes(est.status))est.status="Accepted";save();render();toast(`Invoice #${inv.no} created — see Jobs → Invoices`)}
   if(A==="delJob"){S.jobs=S.jobs.filter(j=>j.id!==cur);cur=null;save();render()}
   if(A==="subscribe"){S.pro=true;save();closeSheet();render();toast("Subscribed (test, no charge)")}
   if(A==="unpro"){S.pro=false;save();render()}
@@ -1477,7 +1480,7 @@ document.addEventListener("click",e=>{
   if(A==="vClose"){$("#viewer").classList.remove("open");return}
   if(A==="vPrint"){toast("Opening the printer… (in the app: iPhone print options, then Print)");return}
   if(A==="copyDoc"){const txt=document.querySelector(".doc").innerText;navigator.clipboard?.writeText(txt).then(()=>toast("Copied"),()=>toast("Copy not allowed here"))}
-  if(A==="resetRates"){const biz=S.rates.biz;S.rates=defRates();S.rates.biz=biz;save();render();toast("Rates reset")}
+  if(A==="resetRates"){lockSent();const biz=S.rates.biz;S.rates=defRates();S.rates.biz=biz;save();render();toast("Rates reset")}
 });
 $("#sheet").addEventListener("click",e=>{if(e.target.id==="sheet")closeSheet()});
 // Number boxes: cursor goes to the right end when tapped
@@ -1532,7 +1535,7 @@ document.addEventListener("click",e=>{if(held&&e.target.closest("[data-open],[da
 $("#banner").addEventListener("click",()=>{const b=$("#banner");b.classList.remove("show");if(b.dataset.job&&S.jobs.find(x=>x.id===b.dataset.job)){cur=b.dataset.job;step=3;roomIx=null;prices=false;tab="jobs";closeSheet();render();scrollTo(0,0)}});
 document.addEventListener("change",e=>{
   const t=e.target;
-  if(t.dataset.stock){const L=+t.dataset.stock;let X=S.rates;if(t.dataset.sp==="J"){const j=job();if(!j.rates)j.rates=JSON.parse(JSON.stringify(S.rates));X=j.rates}
+  if(t.dataset.stock){const L=+t.dataset.stock;let X=S.rates;if(t.dataset.sp!=="J")lockSent();if(t.dataset.sp==="J"){const j=job();if(!j.rates)j.rates=JSON.parse(JSON.stringify(S.rates));X=j.rates}
     const st=X.stock||(X.stock=[]);if(t.checked){if(!st.includes(L))st.push(L)}else X.stock=st.filter(v=>v!==L);save();render();return}
   if(t.dataset.past!==undefined&&t.value!==""){const j=job();j.cust={...window._past[+t.value]};j.rep=true;if(j.repPct==null)j.repPct=S.rates.repeatPct;save();render();toast(`Repeat customer: ${n0(j.repPct,2)}% discount added on the Quote step`);return}
   if(t.dataset.numstart){numStart[t.dataset.numstart]=t.value.replace(/\D/g,"");return}
