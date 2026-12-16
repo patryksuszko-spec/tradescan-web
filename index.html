@@ -249,7 +249,8 @@ if(!S.num){const mx=k=>Math.max(1000,...S.jobs.filter(j=>j.kind===k).map(j=>j.no
 const peekNo=k=>{let n=k==="Estimate"?S.num.est:S.num.inv;const used=new Set(S.jobs.filter(j=>j.kind===k).map(j=>j.no));while(used.has(n))n++;return n};
 const takeNo=k=>{const n=peekNo(k);if(k==="Estimate")S.num.est=n+1;else S.num.inv=n+1;return n};
 let numStart={Estimate:"",Invoice:""};
-const save=()=>{try{(localStorage.setItem(FQKEY,JSON.stringify(S)),window.__cloudSave&&window.__cloudSave())}catch(e){}};
+// A browser keeps about 5 MB. A list too big for that is still saved online (window.__fqFull: no copy on this computer).
+const save=()=>{try{localStorage.setItem(FQKEY,JSON.stringify(S));window.__fqFull=false}catch(e){window.__fqFull=true}try{window.__cloudSave&&window.__cloudSave()}catch(e){}};
 window.__fqKey=FQKEY;window.__fqState=()=>JSON.stringify(S);
 window.__fqApply=o=>{S=Object.assign(S,o);S.jobs=o.jobs;const a=document.activeElement;if(!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))){render()}};
 let setSub=null,sendOpen=false,tab="jobs",filter="Estimates",cur=null,step=0,roomIx=null,plan="annual",prices=false,fp=false,renameIx=null,fpMode="plan",drawer=null,fromCab=false;
@@ -1702,6 +1703,28 @@ const msg=e=>ERR[e&&e.code]||("Something went wrong: "+((e&&e.code)||e));
 
 // ---- Floors data: saved to the account in the cloud ----
 const stateRef=uid=>doc(db,"accounts",uid,"floors","state");
+// Google keeps at most 1 MB in one record. A job list near that size is cut into parts, kept in records beside it
+// ("state-part-0", "state-part-1"...), always written and read all together. Smaller lists stay in the one record, as before.
+const partRef=(uid,i)=>doc(db,"accounts",uid,"floors","state-part-"+i);
+const ONE_RECORD=900000,PART_CHARS=300000,MOST_ONLINE=9000000;   // bytes, characters (3 bytes each at most), bytes (one save: 10 MB)
+const utf8Size=s=>new TextEncoder().encode(s).length;
+function cutUp(json){const out=[];let i=0;
+  while(i<json.length){let e=Math.min(i+PART_CHARS,json.length);const c=json.charCodeAt(e-1);if(e<json.length&&c>=0xD800&&c<=0xDBFF)e--;   // never through the middle of an emoji
+    out.push(json.slice(i,e));i=e}
+  return out}
+const partsOf=d=>Number.isInteger(d.parts)&&d.parts>0&&d.parts<100?d.parts:0;
+// The account's saved list, whole or an error (never half of it). null when nothing was saved yet.
+async function readCloud(t,uid){const s=await t.get(stateRef(uid));if(!s.exists())return null;
+  const d=s.data(),n=partsOf(d);if(!n)return {list:JSON.parse(d.json),ms:d.modifiedMs||0,parts:0};
+  const ps=await Promise.all(Array.from({length:n},(_,i)=>t.get(partRef(uid,i))));
+  if(ps.some(p=>!p.exists()||p.data().modifiedMs!==d.modifiedMs))throw new Error("part of the saved list is missing online");
+  return {list:JSON.parse(ps.map(p=>p.data().json).join("")),ms:d.modifiedMs||0,parts:n}}
+function writeCloud(t,uid,o,ms,had){const json=JSON.stringify(o),size=utf8Size(json);
+  if(size>MOST_ONLINE)throw new Error("your job list is over 9 MB, the most one account can save");
+  const ps=size>ONE_RECORD?cutUp(json):[];
+  t.set(stateRef(uid),ps.length?{json:"",parts:ps.length,modifiedMs:ms,modified:serverTimestamp()}:{json,modifiedMs:ms,modified:serverTimestamp()});
+  ps.forEach((p,i)=>t.set(partRef(uid,i),{json:p,modifiedMs:ms}));
+  for(let i=ps.length;i<had;i++)t.delete(partRef(uid,i))}
 let pushT=null;
 // Home Depot prices (Canada + US) through our own server; the SerpApi key never reaches the browser.
 const HD_URL="https://homedepot-580746252412.northamerica-northeast2.run.app/";
@@ -1737,11 +1760,15 @@ function merge(cloud,base,mine){
   if(cloud.num&&mine.num)out.num={est:Math.max(+cloud.num.est||0,+mine.num.est||0),inv:Math.max(+cloud.num.inv||0,+mine.num.inv||0)};
   out.jobs=jobs;return out}
 let base=null;try{base=JSON.parse(window.__fqBase||"null")}catch(e){}
-const keep=o=>{if(!pageUid)return;ls.set("fq:"+pageUid,JSON.stringify(o));ls.set("fqb:"+pageUid,JSON.stringify(base))};
+// The copy on this computer and its `base` only mean something together. When they don't fit, neither is left behind: an old
+// copy would pass for newer work the next time.
+function keepHere(uid,o,b){try{localStorage.setItem("fq:"+uid,JSON.stringify(o));localStorage.setItem("fqb:"+uid,JSON.stringify(b));return true}
+  catch(e){for(const k of ["fq:","fqb:","fqm:"])ls.del(k+uid);return false}}
+const keep=o=>{if(pageUid)window.__fqFull=!keepHere(pageUid,o,base)};
 let dirty=false,pushing=null;
 function notice(m){let b=document.getElementById("syncNote");if(!m){if(b)b.remove();return}
   if(!b){b=document.createElement("div");b.id="syncNote";b.setAttribute("role","status");b.style.cssText="position:fixed;left:12px;right:12px;bottom:84px;z-index:9999;margin:auto;max-width:560px;background:#7a1f12;color:#fff;border-radius:12px;padding:10px 14px;font:600 14px/1.35 system-ui,sans-serif;box-shadow:0 6px 24px #0008";document.body.appendChild(b)}b.textContent=m}
-window.__cloudSave=()=>{if(!mineNow())return;dirty=true;ls.set("fqb:"+pageUid,JSON.stringify(base));clearTimeout(pushT);pushT=setTimeout(pushNow,1500)};
+window.__cloudSave=()=>{if(!mineNow())return;dirty=true;if(!window.__fqFull)ls.set("fqb:"+pageUid,JSON.stringify(base));clearTimeout(pushT);pushT=setTimeout(pushNow,1500)};
 // Saves this page's changes. True when everything here is safely online.
 async function pushNow(){
   if(!mineNow()||!P.user.emailVerified)return false;
@@ -1749,34 +1776,35 @@ async function pushNow(){
   clearTimeout(pushT);
   const run=(async()=>{const uid=pageUid,mine=JSON.parse(window.__fqState()),b=base,ms=Date.now();dirty=false;
     try{
-      const m=await runTransaction(db,async t=>{const s=await t.get(stateRef(uid));let cloud=null;if(s.exists())cloud=JSON.parse(s.data().json);
-        const r=cloud?merge(cloud,b,mine):mine;t.set(stateRef(uid),{json:JSON.stringify(r),modifiedMs:ms,modified:serverTimestamp()});return r});
+      const m=await runTransaction(db,async t=>{const c=await readCloud(t,uid),r=c?merge(c.list,b,mine):mine;writeCloud(t,uid,r,ms,c?c.parts:0);return r});
       if(!mineNow())return false;
       const now=JSON.parse(window.__fqState()),next=same(now,mine)?m:merge(m,prints(mine),now);   // typed while it was saving: kept on top
-      base=prints(m);if(!same(next,now))window.__fqApply(next);keep(next);ls.set("fqm:"+uid,String(ms));
+      base=prints(m);if(!same(next,now))window.__fqApply(next);keep(next);if(!window.__fqFull)ls.set("fqm:"+uid,String(ms));
       let est=0,inv=0;for(const j of jobsOf(m)){if(j.demo)continue;if(j.kind==="Invoice")inv++;else est++}
       updateDoc(doc(db,"accounts",uid),{est,inv,lastActive:serverTimestamp()}).catch(()=>{});
       if(!dirty)notice("");return !dirty;
-    }catch(e){dirty=true;notice("Not saved online yet ("+(e.code||e.message)+"). Your work is kept on this computer and will be sent again.");clearTimeout(pushT);pushT=setTimeout(pushNow,15000);return false}})();
+    }catch(e){dirty=true;notice("Not saved online yet ("+(e.code||e.message)+"). "+(window.__fqFull?"Keep this page open: your list is too big to keep a copy on this computer. It will be sent again.":"Your work is kept on this computer and will be sent again."));clearTimeout(pushT);pushT=setTimeout(pushNow,15000);return false}})();
   pushing=run;try{return await run}finally{if(pushing===run)pushing=null}}
 // Closing or leaving the tab: send what's waiting. Coming back to it: take in what other computers saved.
 let seenAt=Date.now();
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden"){if(dirty)pushNow()}else if(mineNow()&&loadedOK&&Date.now()-seenAt>20000){seenAt=Date.now();pushNow()}});
 window.addEventListener("pagehide",()=>{if(dirty)pushNow()});
 window.addEventListener("online",()=>{if(dirty)pushNow()});
+window.addEventListener("beforeunload",e=>{if(dirty&&window.__fqFull&&mineNow())e.preventDefault()});   // not saved anywhere yet: the browser asks first
 let loadedOK=false;
 // The cloud's copy when the page opens. True when the page has to load again to show it.
 async function pullFloors(uid){if(!auth.currentUser||!auth.currentUser.emailVerified)return false;
-  try{const s=await getDoc(stateRef(uid)),key="fq:"+uid;let local=null,b=null;
+  try{const c=await runTransaction(db,t=>readCloud(t,uid)),key="fq:"+uid;let local=null,b=null;
     try{local=JSON.parse(ls.get(key)||"null");b=JSON.parse(ls.get("fqb:"+uid)||"null")}catch(e){}
-    if(!s.exists()){loadedOK=true;if(local&&pageUid===uid)window.__cloudSave();return false}
-    const d=s.data(),cloud=JSON.parse(d.json);
-    if(!b&&local&&+(ls.get("fqm:"+uid)||0)===(d.modifiedMs||0))b=prints(cloud);          // saved by the version before this one
+    if(!c){loadedOK=true;if(local&&pageUid===uid)window.__cloudSave();return false}
+    const cloud=c.list;
+    if(!b&&local&&+(ls.get("fqm:"+uid)||0)===c.ms)b=prints(cloud);          // saved by the version before this one
     const m=local?merge(cloud,b,local):cloud;
     const change=!local||!same(m,local);
-    if(change||!b){ls.set(key,JSON.stringify(m));ls.set("fqb:"+uid,JSON.stringify(prints(cloud)))}
+    const fits=!(change||!b)||keepHere(uid,m,prints(cloud));
     if(pageUid===uid)base=prints(cloud);
     loadedOK=true;notice("");
+    if(!fits&&pageUid===uid){window.__fqFull=true;window.__fqApply(m);if(!same(m,cloud))window.__cloudSave();return false}   // too big for this browser to keep: shown straight from online
     if(!change&&pageUid===uid&&!same(m,cloud))window.__cloudSave();    // left over from last time (closed too quickly, no signal)
     return change;
   }catch(e){loadedOK=false;toast("Couldn't load your jobs: "+(e.code||e.message)+". Try again.")}return false}
@@ -1811,7 +1839,7 @@ el.addEventListener("click",async e=>{const t=e.target.closest("[data-p],[data-o
   if(v==="apple"){toast("Sign in with Apple is coming soon. Use email for now.");return}
   if(v==="signout"){const uid=P.user&&P.user.uid;
     const safe=!dirty&&!pushing&&loadedOK||await Promise.race([pushNow(),new Promise(r=>setTimeout(()=>r(false),6000))]);
-    if(!safe&&dirty&&mineNow()&&!confirm("Some changes aren't saved online yet. Sign out anyway? They stay on this computer and are sent the next time you sign in here."))return;
+    if(!safe&&dirty&&mineNow()&&!confirm("Some changes aren't saved online yet. Sign out anyway? "+(window.__fqFull?"They will be lost: your list is too big to keep on this computer.":"They stay on this computer and are sent the next time you sign in here.")))return;
     ss.set("tsView","home");clearTimeout(pushT);if(safe&&uid)for(const k of ["fq:","fqb:","fqm:"])ls.del(k+uid);   // nothing of your customers stays behind
     ls.del("tsCurrent");await signOut(auth);return}
   if(v==="excel"){excel();return}
