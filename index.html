@@ -261,12 +261,17 @@ if(!S.trialStart)S.trialStart=Date.now();
 const TRIAL_DAYS=7;
 const trialLeft=()=>Math.max(0,Math.ceil((S.trialStart+TRIAL_DAYS*864e5-Date.now())/864e5));
 const hasPro=()=>!!S.pro||trialLeft()>0;
+// The trial never starts later than the account says it began (sign-up time, the trial start saved online):
+// wiping this computer's copy doesn't give a new 7 days. Only ever moves the start earlier.
+window.__fqTrialFrom=ms=>{if(typeof ms!=="number"||!isFinite(ms)||ms<=0||!(ms<S.trialStart))return;S.trialStart=ms;save();try{render()}catch(e){}};
 // Recount door frames on scanned rooms saved before the fix: a door between two rooms is undercut once
 if(!S.doorFix1){S.jobs.forEach(j=>{const counted=[];j.rooms.forEach(r=>{if(!r.shape||!r.shape.doors)return;
   r.frames=r.shape.doors.filter(d=>{const m=[(d.a[0]+d.b[0])/2,(d.a[1]+d.b[1])/2];if(counted.some(q=>Math.hypot(q[0]-m[0],q[1]-m[1])<1.2))return false;counted.push(m);return true}).length})});S.doorFix1=1;try{(localStorage.setItem(FQKEY,JSON.stringify(S)),window.__cloudSave&&window.__cloudSave())}catch(e){}}
 const $=s=>document.querySelector(s);
 // spreadsheet text: anything Excel would run as a formula gets a ' in front (phone numbers and plain numbers stay as they are)
 const xlText=v=>{const s=String(v??"");return /^\s*[=@]|^[\t\r]|^\s*[+\-](?![\d\s().\-]*$)/.test(s)?"'"+s:s};window.xlText=xlText;
+// A web address from outside (e.g. the Home Depot server) is only made a link when it is http or https; anything else: no link.
+const webLink=v=>{try{const u=new URL(String(v||""));return u.protocol==="https:"||u.protocol==="http:"?u.href:""}catch(e){return ""}};
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const money=v=>v.toLocaleString(S.rates.cur==="USD"?"en-US":"en-CA",{style:"currency",currency:S.rates.cur||"CAD"});
 const n0=(v,d=0)=>(+v||0).toLocaleString("en-CA",{maximumFractionDigits:d});
@@ -536,7 +541,7 @@ function hdDetailLive(slot,pid){const p=hdProd(pid),st=hdStore(),j=job(),cur=(j.
   <div class="sec" style="margin-top:8px"><div class="mono" style="color:var(--sub);font:600 12px system-ui">${esc(p.brand)}${p.model?" · Model "+esc(p.model):""}</div><h2 style="font-size:18px;margin:4px 0 6px">${esc(p.title)}</h2>
   <div style="font-size:28px;font-weight:800">${hdMoney(c.price)} <span style="font-size:15px;font-weight:500;color:var(--sub)">${area?"per "+(p.kind==="ul"?"roll":"case"):"each"}</span></div><div style="color:var(--sub);font-size:14px">${[per,"price from "+fdate(c.at)].filter(Boolean).join(" · ")}</div>
   <div style="margin-top:8px;font-weight:600">${s==null?"Stock not shown for this store":s>0?`<span style="color:var(--ok)">✓ ${s} in stock</span> at Home Depot ${esc(st?st.city:"")}`:`<span style="color:#d33">Out of stock</span> at Home Depot ${esc(st?st.city:"")}`}${p.mat&&p.mat!=="—"?" · "+esc(p.mat):""}</div>
-  ${p.link?`<p style="margin:8px 0 0"><a href="${esc(p.link)}" target="_blank" rel="noopener">Open on Home Depot ↗</a></p>`:""}</div>
+  ${webLink(p.link)?`<p style="margin:8px 0 0"><a href="${esc(webLink(p.link))}" target="_blank" rel="noopener">Open on Home Depot ↗</a></p>`:""}</div>
   <div class="sec"><h3>${area?"Coverage":"Board length"}</h3><div class="list"><label class="row"><span class="l">${area?"Sq ft per "+(p.kind==="ul"?"roll":"case"):"Length of one board"}</span><input class="num" inputmode="decimal" data-hdcov value="${esc(sz?String(+sz.toFixed(2)):"")}"><span class="u">${area?"sq ft":"ft"}</span></label></div><p class="note">Read from the product name. Check it matches the box.</p></div>
   ${slot!=="ul"?`<div class="sec"><h3>Install price for this product (optional)</h3><div class="list"><label class="row"><span class="l">Install</span><input class="num" inputmode="decimal" data-hdinst value="${esc(inst)}"><span class="u">${instLab}</span></label></div><p class="note">Leave empty to use your usual install price.</p></div>`:""}
   <div class="sheetfoot"><button class="big" data-hd="use" data-slot="${esc(slot)}" data-pid="${p.pid}">Use this product</button></div>`}
@@ -1791,13 +1796,21 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 window.addEventListener("pagehide",()=>{if(dirty)pushNow()});
 window.addEventListener("online",()=>{if(dirty)pushNow()});
 window.addEventListener("beforeunload",e=>{if(dirty&&window.__fqFull&&mineNow())e.preventDefault()});   // not saved anywhere yet: the browser asks first
-let loadedOK=false;
+let loadedOK=false,cloudTrial=null;
+// Earliest known start of this account's trial: when the account was made (Google sign-in record, then the account record),
+// and the trial start saved online. This only stops a wiped or edited copy on this computer from starting the trial over;
+// the real check has to be on the server.
+function trialFloor(u){if(!u||pageUid!==u.uid||!window.__fqTrialFrom)return;
+  const t=[Date.parse(u.metadata&&u.metadata.creationTime),P.acct&&P.acct.createdAt&&P.acct.createdAt.toMillis?P.acct.createdAt.toMillis():NaN,cloudTrial]
+    .filter(v=>typeof v==="number"&&isFinite(v)&&v>0);
+  if(t.length)try{window.__fqTrialFrom(Math.min(...t))}catch(e){}}
 // The cloud's copy when the page opens. True when the page has to load again to show it.
 async function pullFloors(uid){if(!auth.currentUser||!auth.currentUser.emailVerified)return false;
   try{const c=await runTransaction(db,t=>readCloud(t,uid)),key="fq:"+uid;let local=null,b=null;
     try{local=JSON.parse(ls.get(key)||"null");b=JSON.parse(ls.get("fqb:"+uid)||"null")}catch(e){}
     if(!c){loadedOK=true;if(local&&pageUid===uid)window.__cloudSave();return false}
     const cloud=c.list;
+    if(cloud&&typeof cloud.trialStart==="number")cloudTrial=cloud.trialStart;
     if(!b&&local&&+(ls.get("fqm:"+uid)||0)===c.ms)b=prints(cloud);          // saved by the version before this one
     const m=local?merge(cloud,b,local):cloud;
     const change=!local||!same(m,local);
@@ -1824,6 +1837,7 @@ onAuthStateChanged(auth,async u=>{
   const tries=+(ss.get("tsReloads")||0);
   if((pageUid!==u.uid||needReload)&&tries<3){ss.set("tsReloads",String(tries+1));ls.set("tsCurrent",u.uid);ss.set("tsView",ss.get("tsView")||"apps");location.reload();return}
   ss.set("tsReloads","0");
+  trialFloor(u);
   P.ready=true;const v=ss.get("tsView");
   if(v==="floors"&&has("floors")&&u.emailVerified){P.view="apps";render();if(loadedOK||window.__fqHad)openFloors()}else{P.view=v&&v!=="floors"&&v!=="signin"&&v!=="create"?v:"apps";render()}
 });
